@@ -1,7 +1,5 @@
 # Script = graph-devices-get.ps1
 ```markdown
-# PowerShell Script Explanation: `graph-devices-get.ps1`
-
 The **PowerShell script** `graph-devices-get.ps1` is designed to interact with the **Microsoft Graph API** to retrieve information about devices. Here's an explanation of the operation and function of the selected line:
 
 ## `Get-MgDevice`
