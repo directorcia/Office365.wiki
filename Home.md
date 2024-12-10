@@ -6,6 +6,7 @@
 * o365-connect-aad.ps1 - Connect to Azure AD.
 * [o365-addin-deploy.ps1](https://github.com/directorcia/Office365/wiki/Deploy-popular-Outlook-addins-centrally) - Deploy popular Outlook addins centrally.
 * [graph-devices-get.ps1](https://github.com/directorcia/Office365/wiki/Report-tenant-devices) - Report devices in tenant
-* [graph-licenses-get.ps1](https://github.com/directorcia/Office365/wiki/Report-tenant-licenses) - Report licenses in tenant 
+* [graph-licenses-get.ps1](https://github.com/directorcia/Office365/wiki/Report-tenant-licenses) - Report licenses in a tenant 
+* [graph-users-get.ps1](https://github.com/directorcia/Office365/wiki/Report-Tenant-Users) - Report users in a tenant
 
 
