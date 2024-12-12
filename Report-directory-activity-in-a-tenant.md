@@ -1,4 +1,3 @@
-```markdown
 # PowerShell Script for Directory Audit Logs Retrieval  
 
 This PowerShell script is designed to retrieve and report on directory audit logs from a Microsoft 365 tenant using the Microsoft Graph API. Here's a detailed explanation of its operation:  
@@ -39,6 +38,3 @@ The primary purpose of this script is to:
 3. Display or export this information in a user-friendly format.  
 
 The script ensures proper error handling and provides feedback to the user through optional prompts and debug messages.  
-
-*Note: The actual logic for connecting to Microsoft Graph and retrieving the audit logs would be implemented in the preceding lines of the script, which are not visible in the provided excerpt.*
-```
