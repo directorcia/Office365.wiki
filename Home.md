@@ -8,6 +8,7 @@
 * [graph-devices-get.ps1](https://github.com/directorcia/Office365/wiki/Report-tenant-devices) - Report devices in tenant
 * [graph-diraudit-get.ps1](https://github.com/directorcia/Office365/wiki/Report-directory-activity-in-a-tenant) - report directory events in a tenant
 * [graph-licenses-get.ps1](https://github.com/directorcia/Office365/wiki/Report-tenant-licenses) - Report licenses in a tenant 
+*[graph-odfb-get.ps1](https://github.com/directorcia/Office365/wiki/Report-on-OneDrive-for-a-tenant) - Report on ODFB for a tenant
 * [graph-signins-get.ps1](https://github.com/directorcia/Office365/wiki/Get-tenant-signins) Report tenant signins
 * [graph-users-get.ps1](https://github.com/directorcia/Office365/wiki/Report-Tenant-Users) - Report users in a tenant
 
