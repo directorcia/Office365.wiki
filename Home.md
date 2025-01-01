@@ -11,5 +11,6 @@
 * [graph-odfb-get.ps1](https://github.com/directorcia/Office365/wiki/Report-on-OneDrive-for-a-tenant) - Report on ODFB for a tenant
 * [graph-signins-get.ps1](https://github.com/directorcia/Office365/wiki/Get-tenant-signins) Report tenant signins
 * [graph-users-get.ps1](https://github.com/directorcia/Office365/wiki/Report-Tenant-Users) - Report users in a tenant
+* [o365-exo-fwd-chk.ps1](https://github.com/directorcia/Office365/wiki/Report-email-forwards) - Report email forwards in a tenant
 
 
