@@ -1,5 +1,3 @@
-Here’s the content converted into Markdown format:
-
 ```markdown
 # PowerShell Script Overview
 
