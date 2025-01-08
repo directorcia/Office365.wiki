@@ -12,5 +12,6 @@
 * [graph-signins-get.ps1](https://github.com/directorcia/Office365/wiki/Get-tenant-signins) Report tenant signins
 * [graph-users-get.ps1](https://github.com/directorcia/Office365/wiki/Report-Tenant-Users) - Report users in a tenant
 * [o365-exo-fwd-chk.ps1](https://github.com/directorcia/Office365/wiki/Report-email-forwards) - Report email forwards in a tenant
+* [o365-update.ps1](https://github.com/directorcia/Office365/wiki/Update-all-Microsoft-Cloud-PowerShell-modules) - Update all Microsoft Cloud PowerShell modules
 
 
