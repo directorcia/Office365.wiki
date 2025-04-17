@@ -22,8 +22,8 @@ The script includes comprehensive documentation:
 
 - Disclaimer about using at your own risk  
 - **Description**: "Report on signins for tenant"  
-- **Source**: [GitHub Repository](#)  
-- **Documentation**: [Wiki Link](#)  
+- **Source**: [GitHub Repository](https://github.com/directorcia/Office365)  
+- **Documentation**: [Wiki Link](https://github.com/directorcia/Office365/wiki/Get-tenant-signins)  
 - **Prerequisites**: MS Graph PowerShell module installation required  
 - **Support**: Author-provided contact info  
 
