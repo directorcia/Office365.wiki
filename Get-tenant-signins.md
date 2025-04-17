@@ -1,127 +1,179 @@
-#Script Overview
+# Microsoft 365 Sign-In Report Script (Graph API)
 
-The `graph-signins-get.ps1` script is designed to retrieve and report on user sign-in activities from a Microsoft 365 tenant using the Microsoft Graph API. Below is a comprehensive explanation of its operation.
-
----
-
-## Purpose
-
-This script retrieves sign-in logs from Microsoft 365 to help administrators:
-
-- Monitor authentication activities  
-- Track which applications are being used to access the tenant  
-- Identify potentially suspicious sign-in patterns  
-- Audit user access to cloud resources  
+Designed to retrieve and report on user sign-in activities from a Microsoft 365 tenant using the Microsoft Graph API.
 
 ---
 
-## Script Parameters
+## 1. Script Parameters
 
 The script accepts five optional parameters:
 
-- `-debug`: Enables debug logging to a text file  
-- `-csv`: Exports the results to a CSV file  
-- `-prompt`: Enables interactive prompts for user confirmation during execution  
-- `-maxPages`: Limits the number of result pages retrieved (default: 10)  
-- `-allPages`: Overrides the page limit to retrieve all available data  
+- `$debug`: Enables debug logging to a text file  
+- `$csv`: Exports the results to a CSV file  
+- `$prompt`: Enables interactive prompts for user confirmation  
+- `$maxPages`: Controls the maximum number of pages to retrieve (default: 10)  
+- `$allPages`: When set, retrieves all available pages without limitation  
 
 ---
 
-## Execution Flow
+## 2. Documentation Header
 
-### 1. Initialization and Setup
+The script includes comprehensive documentation:
 
-- Sets up color variables for different types of messages (system, process, error, warning)  
-- Configures the output file path for CSV export  
-- If the `-debug` parameter is specified, starts a transcript to log all script activity  
-
-### 2. Microsoft Graph Authentication
-
-- Displays a welcome message  
-- Connects to Microsoft Graph API using the `Connect-MgGraph` cmdlet  
-- Requests the necessary permissions:  
-  - `AuditLog.Read.All`: Required to read sign-in logs  
-  - `Directory.Read.All`: Required to access directory information  
-- Retrieves and displays the connected account information  
-- If the `-prompt` parameter is specified, asks the user to confirm if the connected account is correct  
-
-### 3. Retry Logic Implementation
-
-- Defines a helper function `Invoke-WithRetry` that implements exponential backoff  
-- Retries failed operations up to 3 times with increasing wait periods  
-- Follows Azure best practices for handling transient network errors  
-
-### 4. Performance Measurement
-
-- Starts a timer to measure overall execution time  
-- Uses additional timers to measure individual page retrieval times  
-
-### 5. Data Retrieval with Pagination
-
-- Constructs the Graph API URL for retrieving sign-in logs  
-- Selects specific fields to improve performance:
-  - `clientAppUsed`: The application used for authentication  
-  - `ipAddress`: The IP address of the client  
-  - `isInteractive`: Whether the sign-in was interactive or automated  
-  - `userPrincipalName`: The user's email address  
-  - `createdDateTime`: When the sign-in occurred  
-- Implements pagination:
-  - Retrieves 100 records per page  
-  - Processes each page in a loop  
-  - Uses the `@odata.nextLink` value to get the next page  
-- Includes page limiting functionality:
-  - By default, retrieves only 10 pages  
-  - Can be expanded with `-maxPages`  
-  - Can retrieve all data with `-allPages`  
-
-### 6. Error Handling
-
-- Implements robust error handling using `try-catch` blocks  
-- Displays meaningful error messages for API failures  
-- Exits gracefully when errors cannot be recovered from  
-
-### 7. Data Processing
-
-- Creates custom PowerShell objects for each sign-in record  
-- For large datasets (over 1000 records), processes data in batches  
-- Uses a batch size of up to 5000 records  
-
-### 8. Results Display and Export
-
-- Formats and displays the sign-in data as a table in the console  
-- If the `-csv` parameter is specified, exports the data to a CSV file  
-- Displays total execution time and number of records retrieved  
-
-### 9. Cleanup
-
-- Displays a completion message  
-- If the `-debug` parameter was specified, stops the transcript logging  
+- Disclaimer about using at your own risk  
+- **Description**: "Report on signins for tenant"  
+- **Source**: [GitHub Repository](#)  
+- **Documentation**: [Wiki Link](#)  
+- **Prerequisites**: MS Graph PowerShell module installation required  
+- **Support**: Author-provided contact info  
 
 ---
 
-## Performance Optimizations
+## 3. Variable Initialization
 
-The script includes several optimizations:
+Several variables are initialized:
 
-- **Selective Field Retrieval**: Only requests specific fields from the API  
-- **Pagination**: Retrieves data in manageable chunks  
-- **Exponential Backoff**: Retry logic for transient failures  
-- **Batch Processing**: Processes large datasets in batches  
-- **Execution Timing**: Measures and reports performance metrics  
-
----
-
-## Use Cases
-
-This script is useful for:
-
-- Security auditing and compliance reporting  
-- Investigating suspicious sign-in activities  
-- Monitoring application usage patterns  
-- Generating reports for management or compliance purposes  
+- Color-coding variables for message types:  
+  - `$systemmessagecolor`, `$processmessagecolor`, etc.  
+- Output file path for CSV export:  
+  - `$outputFile = "..\graph-signins.csv"`  
 
 ---
 
-## Conclusion
+## 4. Debug Mode Setup
 
-The `graph-signins-get.ps1` script is a robust tool for retrieving and analyzing sign-in activities in a Microsoft 365 tenant. It follows Azure best practices for API interaction, error handling, and performance optimization. The script provides administrators with valuable insights into authentication activities while being mindful of performance and resource constraints.
+If the `$debug` parameter is set:
+
+- Creates a log file (`graph-signins-get.txt`) in the parent directory  
+- Starts a transcript to capture all commands and outputs during execution  
+
+---
+
+## 5. Authentication & Connection Logic
+
+The script:
+
+- Clears the console and displays a start message  
+- Connects to Microsoft Graph using `Connect-MgGraph` with scopes:  
+  - `AuditLog.Read.All` – Access to sign-in logs  
+  - `Directory.Read.All` – Access to directory information  
+- Retrieves context of the connected session  
+- Displays connected account info  
+- If `$prompt` is set, asks for confirmation to proceed  
+
+---
+
+## 6. Retry Logic Implementation
+
+Includes custom `Invoke-WithRetry` function:
+
+- Accepts a script block to execute  
+- Retries up to a specified number of times (default: 3)  
+- Uses exponential backoff between attempts (2s initial, doubles each retry)  
+- Aligns with Azure best practices for transient failure handling  
+
+---
+
+## 7. Performance Measurement
+
+The script:
+
+- Uses a stopwatch to measure total execution time  
+- Tracks individual API call performance per page  
+
+---
+
+## 8. API Query Construction
+
+- Sets Graph API endpoint for sign-in logs  
+- Uses `$select` to retrieve specific fields:  
+  - `clientAppUsed`, `ipAddress`, `isInteractive`, `userPrincipalName`, `createdDateTime`, `status`  
+- Limits result set to 100 records/page  
+
+---
+
+## 9. Data Retrieval with Pagination
+
+- Initializes counters for pages and records  
+- Loops until either:  
+  - No more pages  
+  - Max page limit is reached (unless `$allPages` is set)  
+- For each page:  
+  - Measures retrieval time  
+  - Uses retry function for transient failures  
+  - Processes and formats results  
+  - Converts UTC to local time  
+  - Builds custom PowerShell objects  
+  - Gets next page URL  
+
+---
+
+## 10. Date/Time Handling
+
+- Converts UTC timestamps to local time using:  
+  - `DateTime.ParseExact` with ISO 8601  
+  - `InvariantCulture` for region-independent parsing  
+  - Fallback and error handling for unparseable dates  
+
+---
+
+## 11. Status Field Interpretation
+
+- Interprets each sign-in:  
+  - `errorCode = 0` → **Success**  
+  - Otherwise → **Failure** with reason  
+
+---
+
+## 12. Large Dataset Handling
+
+- For >1000 records:  
+  - Uses batch processing (max batch size: 5000)  
+  - Prevents memory issues  
+
+---
+
+## 13. Results Display
+
+- Formats results in a table  
+- Shows summary:  
+  - Total records retrieved  
+  - Number of pages processed  
+  - Total execution time  
+
+---
+
+## 14. CSV Export
+
+If `$csv` is set:
+
+- Exports dataset to specified file  
+- Uses `Export-Csv -NoTypeInformation` for clean output  
+
+---
+
+## 15. Cleanup
+
+- Displays completion message  
+- If debug mode was enabled, stops transcript logging  
+
+---
+
+## Use Cases and Security Considerations
+
+This script follows Azure best practices:
+
+- **Authentication**: Uses minimum required Graph scopes  
+- **Retry logic**: Exponential backoff for stability  
+- **Error handling**: Robust against failures  
+- **Performance**: Efficient field selection and pagination  
+- **Large datasets**: Optimized via batching  
+
+### Ideal for:
+
+- Security audits & compliance reports  
+- Detecting suspicious sign-ins  
+- User access monitoring  
+- Troubleshooting login issues  
+
+> **Note**: Script does not store credentials. It uses secure, interactive authentication via Microsoft Graph PowerShell SDK.
