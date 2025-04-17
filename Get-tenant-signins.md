@@ -1,75 +1,127 @@
-# Overview of the PowerShell Script: `graph-signins-get.ps1`
+#Script Overview
 
-The PowerShell script `graph-signins-get.ps1` is designed to interact with the Microsoft Graph API to retrieve and report on sign-in activities. Below is a detailed explanation of its operation and function.
-
----
-
-## Parameters
-```powershell
-param(                        
-    [switch]$debug = $false,  ## If -debug parameter, don't prompt for input
-    [switch]$csv = $false,    ## Export to CSV
-    [switch]$prompt = $false  ## If -prompt parameter used, prompt user for input
-)
-```
-
-### Parameter Details
-- **`$debug`**:  
-  A switch parameter that, when specified, enables debugging mode. In this mode, the script will not prompt for user input.
-- **`$csv`**:  
-  A switch parameter that, when specified, indicates that the output should be exported to a CSV file.
-- **`$prompt`**:  
-  A switch parameter that, when specified, prompts the user for input during the script execution.
+The `graph-signins-get.ps1` script is designed to retrieve and report on user sign-in activities from a Microsoft 365 tenant using the Microsoft Graph API. Below is a comprehensive explanation of its operation.
 
 ---
 
-## Script Metadata
-```powershell
-<#CIAOPS
-Script provided as is. Use at own risk. No guarantees or warranty provided.
-Description - Report on licenses for tenant
-Source - https://github.com/directorcia/Office365/blob/master/graph-signins-get.ps1
-Documentation - 
-Prerequisites = 1
-#>
-```
+## Purpose
 
-### Metadata Details
-- **Description**: The script is intended to report on licenses for a tenant.
-- **Source**: The script is sourced from a GitHub repository:
-  - [[GitHub Repository](https://github.com/directorcia/Office365/blob/master/graph-signins-get.ps1)](https://github.com/directorcia/Office365/blob/master/graph-signins-get.ps1)
-- **Disclaimer**: The script is provided "as is" with no guarantees or warranty.
+This script retrieves sign-in logs from Microsoft 365 to help administrators:
+
+- Monitor authentication activities  
+- Track which applications are being used to access the tenant  
+- Identify potentially suspicious sign-in patterns  
+- Audit user access to cloud resources  
 
 ---
 
-## Summary
-- **Purpose**: Retrieve and report on sign-in activities using the Microsoft Graph API.
-- **Parameters**: 
-  - Debugging: Prevents user prompts.
-  - Exporting to CSV: Outputs results to a file.
-  - Prompting: Allows user input during execution.
-- **Metadata**: Provides a description, source reference, and disclaimer about usage.
+## Script Parameters
+
+The script accepts five optional parameters:
+
+- `-debug`: Enables debug logging to a text file  
+- `-csv`: Exports the results to a CSV file  
+- `-prompt`: Enables interactive prompts for user confirmation during execution  
+- `-maxPages`: Limits the number of result pages retrieved (default: 10)  
+- `-allPages`: Overrides the page limit to retrieve all available data  
 
 ---
 
-## Operation
-1. **Parameter Handling**:  
-   The script starts by defining parameters that control its behavior. These parameters allow the user to:
-   - Enable debugging.
-   - Export results to a CSV file.
-   - Prompt for input during execution.
+## Execution Flow
 
-2. **Metadata Inclusion**:  
-   The script includes metadata that describes its purpose, source, and a disclaimer regarding its usage.
+### 1. Initialization and Setup
 
-3. **Script Logic (not visible in this excerpt)**:  
-   The rest of the script likely includes logic to:
-   - Connect to Microsoft Graph.
-   - Retrieve sign-in data.
-   - Process the data.
-   - Output the results based on the specified parameters.
+- Sets up color variables for different types of messages (system, process, error, warning)  
+- Configures the output file path for CSV export  
+- If the `-debug` parameter is specified, starts a transcript to log all script activity  
+
+### 2. Microsoft Graph Authentication
+
+- Displays a welcome message  
+- Connects to Microsoft Graph API using the `Connect-MgGraph` cmdlet  
+- Requests the necessary permissions:  
+  - `AuditLog.Read.All`: Required to read sign-in logs  
+  - `Directory.Read.All`: Required to access directory information  
+- Retrieves and displays the connected account information  
+- If the `-prompt` parameter is specified, asks the user to confirm if the connected account is correct  
+
+### 3. Retry Logic Implementation
+
+- Defines a helper function `Invoke-WithRetry` that implements exponential backoff  
+- Retries failed operations up to 3 times with increasing wait periods  
+- Follows Azure best practices for handling transient network errors  
+
+### 4. Performance Measurement
+
+- Starts a timer to measure overall execution time  
+- Uses additional timers to measure individual page retrieval times  
+
+### 5. Data Retrieval with Pagination
+
+- Constructs the Graph API URL for retrieving sign-in logs  
+- Selects specific fields to improve performance:
+  - `clientAppUsed`: The application used for authentication  
+  - `ipAddress`: The IP address of the client  
+  - `isInteractive`: Whether the sign-in was interactive or automated  
+  - `userPrincipalName`: The user's email address  
+  - `createdDateTime`: When the sign-in occurred  
+- Implements pagination:
+  - Retrieves 100 records per page  
+  - Processes each page in a loop  
+  - Uses the `@odata.nextLink` value to get the next page  
+- Includes page limiting functionality:
+  - By default, retrieves only 10 pages  
+  - Can be expanded with `-maxPages`  
+  - Can retrieve all data with `-allPages`  
+
+### 6. Error Handling
+
+- Implements robust error handling using `try-catch` blocks  
+- Displays meaningful error messages for API failures  
+- Exits gracefully when errors cannot be recovered from  
+
+### 7. Data Processing
+
+- Creates custom PowerShell objects for each sign-in record  
+- For large datasets (over 1000 records), processes data in batches  
+- Uses a batch size of up to 5000 records  
+
+### 8. Results Display and Export
+
+- Formats and displays the sign-in data as a table in the console  
+- If the `-csv` parameter is specified, exports the data to a CSV file  
+- Displays total execution time and number of records retrieved  
+
+### 9. Cleanup
+
+- Displays a completion message  
+- If the `-debug` parameter was specified, stops the transcript logging  
+
+---
+
+## Performance Optimizations
+
+The script includes several optimizations:
+
+- **Selective Field Retrieval**: Only requests specific fields from the API  
+- **Pagination**: Retrieves data in manageable chunks  
+- **Exponential Backoff**: Retry logic for transient failures  
+- **Batch Processing**: Processes large datasets in batches  
+- **Execution Timing**: Measures and reports performance metrics  
+
+---
+
+## Use Cases
+
+This script is useful for:
+
+- Security auditing and compliance reporting  
+- Investigating suspicious sign-in activities  
+- Monitoring application usage patterns  
+- Generating reports for management or compliance purposes  
 
 ---
 
 ## Conclusion
-The `graph-signins-get.ps1` script is designed to fetch and report on sign-in activities from Microsoft Graph. It offers options to enable debugging, export results to CSV, and prompt for user input, making it a flexible tool for administrators.
+
+The `graph-signins-get.ps1` script is a robust tool for retrieving and analyzing sign-in activities in a Microsoft 365 tenant. It follows Azure best practices for API interaction, error handling, and performance optimization. The script provides administrators with valuable insights into authentication activities while being mindful of performance and resource constraints.
