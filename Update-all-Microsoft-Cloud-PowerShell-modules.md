@@ -364,7 +364,6 @@ To contribute to this script:
 
 For issues and support:
 
-- **GitHub Issues**: [Repository Issues Page]
 - **Documentation**: Microsoft PowerShell Documentation
 - **PowerShell Gallery**: Official PowerShell Gallery
 
