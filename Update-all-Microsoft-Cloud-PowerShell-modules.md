@@ -2,377 +2,533 @@
 
 ## Overview
 
-The Microsoft Cloud PowerShell Module Updater is a comprehensive PowerShell script designed to automatically update and manage Microsoft Cloud PowerShell modules. This script implements Azure best practices for module management and provides intelligent conflict resolution for seamless automation.
+The **Microsoft Cloud PowerShell Module Updater** is a comprehensive PowerShell script designed to automate the installation, updating, and management of Microsoft Cloud PowerShell modules. This script streamlines the maintenance of modules used for Office 365, Azure, Microsoft Graph, Teams, SharePoint, and other Microsoft cloud services.
 
-## Features
+**Version:** 2.9  
+**Author:** CIAOPS  
+**Last Updated:** June 2025  
+**License:** Open Source  
+**Repository:** [GitHub - Office365](https://github.com/directorcia/Office365)
 
-### 🚀 Core Capabilities
+## Key Features
 
-- **Automated Module Updates**: Updates all Microsoft Cloud PowerShell modules to their latest versions
-- **Deprecated Module Cleanup**: Automatically removes deprecated modules (AzureAD, MSOnline, etc.) and replaces them with modern alternatives
-- **Session Conflict Resolution**: Detects and resolves PowerShell session conflicts that can block module operations
-- **Progress Tracking**: Real-time progress indicators with time estimates for large module installations
-- **Azure Best Practices**: Implements Microsoft's recommended approaches for module management
+### 🚀 Core Functionality
+- **Automated Module Management**: Install, update, and remove Microsoft Cloud PowerShell modules
+- **Version Conflict Resolution**: Automatically handles multiple module versions and cleanup
+- **Network Optimization**: Pre-configured network settings for optimal download performance
+- **Progress Tracking**: Real-time progress bars with time estimates for large module operations
+- **Background Processing**: Uses PowerShell jobs for faster, non-blocking installations
 
-### 🔧 Advanced Features
+### 🛡️ Safety & Reliability
+- **Prerequisite Checking**: Validates system requirements before execution
+- **Session Conflict Detection**: Identifies and resolves PowerShell session conflicts
+- **Constrained Language Mode Support**: Enhanced compatibility for restricted environments
+- **Comprehensive Logging**: Optional transcript logging for troubleshooting
+- **Error Handling**: Robust error detection and recovery mechanisms
 
-- **Core Module Handling**: Special handling for PowerShellGet and PackageManagement modules
-- **Side-by-Side Installation**: Prevents "module in use" conflicts through intelligent installation strategies
-- **Background Job Processing**: Optimized installation for large modules with progress tracking
-- **Compatibility Checking**: PowerShell version and language mode compatibility validation
-- **Comprehensive Logging**: Optional transcript logging for audit trails
+### 🧹 Maintenance Features
+- **Deprecated Module Cleanup**: Automatically removes outdated modules
+- **Version Management**: Keeps only the latest versions to prevent conflicts
+- **Interactive Cleanup**: Optional prompts for manual version management
+- **Comprehensive Reporting**: Detailed summaries of all operations
 
 ## System Requirements
 
-- **PowerShell Version**: 5.1 or higher (PowerShell 7+ recommended)
-- **Execution Policy**: RemoteSigned or Unrestricted
-- **Administrator Privileges**: Required for system-wide module installation
-- **Network Access**: Internet connectivity to PowerShell Gallery
-- **Disk Space**: Minimum 2GB free space for large module installations
+### Minimum Requirements
+- **PowerShell Version**: 5.1 or higher
+- **Operating System**: Windows 10/11, Windows Server 2016+
+- **Privileges**: Administrator rights required
+- **Network**: Internet connectivity to PowerShell Gallery
+- **Disk Space**: Minimum 2GB free space (recommended for large modules)
 
-## Supported Modules
-
-### Active Modules (Automatically Updated)
-
-| Module | Description | Estimated Size |
-|--------|-------------|----------------|
-| Microsoft.Graph | Microsoft Graph PowerShell SDK | ~280MB |
-| Microsoft.Graph.Authentication | Graph Authentication | ~15MB |
-| MicrosoftTeams | Teams Management | ~35MB |
-| ExchangeOnlineManagement | Exchange Online Management | ~40MB |
-| Az | Azure PowerShell Module | ~450MB |
-| PnP.PowerShell | SharePoint PnP Module | ~120MB |
-| Microsoft.PowerApps.PowerShell | Power Apps Management | ~25MB |
-| Microsoft.PowerApps.Administration.PowerShell | Power Apps Administration | ~25MB |
-| PowerShellGet | PowerShell Gallery Module | ~10MB |
-| PackageManagement | Package Management Module | ~10MB |
-| Microsoft.Online.SharePoint.PowerShell | SharePoint Online Management | ~30MB |
-| Microsoft.WinGet.Client | Windows Package Manager Client | ~20MB |
-
-### Deprecated Modules (Automatically Removed)
-
-| Deprecated Module | Replacement | Reason |
-|-------------------|-------------|---------|
-| AzureAD | Microsoft.Graph | Deprecated by Microsoft |
-| AzureADPreview | Microsoft.Graph | Deprecated by Microsoft |
-| MSOnline | Microsoft.Graph | Deprecated by Microsoft |
-| AIPService | Microsoft.Graph | Replaced by Graph Information Protection APIs |
-| SharePointPnPPowerShellOnline | PnP.PowerShell | Replaced by new PnP PowerShell |
-| WindowsAutoPilotIntune | Microsoft.Graph | Functionality moved to Graph SDK |
-
-## Usage
-
-### Basic Usage
-
+### Execution Policy
+The script requires an appropriate execution policy. Recommended settings:
 ```powershell
-.\o365-update.ps1
-```
-
-### Advanced Usage
-
-```powershell
-# Update with logging
-.\o365-update.ps1 -CreateLog
-
-# Check versions only (no updates)
-.\o365-update.ps1 -CheckOnly
-
-# Auto-terminate conflicting sessions
-.\o365-update.ps1 -TerminateConflicts
-
-# Prompt before installing missing modules
-.\o365-update.ps1 -Prompt
-```
-
-### Combined Parameters
-
-```powershell
-.\o365-update.ps1 -CreateLog -TerminateConflicts -LogPath "C:\Logs\PowerShell\"
+Set-ExecutionPolicy -ExecutionPolicy RemoteSigned -Scope CurrentUser
 ```
 
 ## Parameters
 
-| Parameter | Type | Description |
-|-----------|------|-------------|
-| -Prompt | Switch | Prompts before installing missing modules |
-| -CreateLog | Switch | Creates a transcript log of all operations |
-| -LogPath | String | Path for log file (default: current directory) |
-| -SkipDeprecatedCleanup | Switch | Skips cleanup of deprecated modules |
-| -CheckOnly | Switch | Only checks versions without updating |
-| -CheckSessions | Switch | Checks for PowerShell session conflicts and exits |
-| -TerminateConflicts | Switch | Automatically terminates conflicting PowerShell sessions |
+| Parameter | Type | Default | Description |
+|-----------|------|---------|-------------|
+| `Prompt` | Switch | False | Prompts before installing missing modules and enables interactive cleanup |
+| `CreateLog` | Switch | False | Creates a transcript log of all operations |
+| `LogPath` | String | Current Directory | Path for log file storage |
+| `SkipDeprecatedCleanup` | Switch | False | Skips removal of deprecated modules |
+| `SkipVersionCleanup` | Switch | False | Skips automatic cleanup of old module versions |
+| `CheckOnly` | Switch | False | Only checks versions without performing updates |
+| `CheckSessions` | Switch | False | Checks for PowerShell session conflicts and exits |
+| `TerminateConflicts` | Switch | False | Automatically terminates conflicting PowerShell sessions |
+| `ModuleScope` | String Array | 'All' | Specifies which module categories to process |
+| `SkipConnectivityCheck` | Switch | False | Bypasses network connectivity tests |
+| `Repository` | String | 'PSGallery' | Specifies alternative PowerShell repository |
 
-## Execution Workflow
+### ModuleScope Options
+- **All**: Process all available modules (default)
+- **Graph**: Microsoft Graph PowerShell SDK modules
+- **Azure**: Azure PowerShell modules
+- **Exchange**: Exchange Online Management modules
+- **Teams**: Microsoft Teams PowerShell modules
+- **SharePoint**: SharePoint Online and PnP PowerShell modules
+- **PowerApps**: PowerApps and Power Platform modules
+
+## Supported Modules
+
+### 📊 Primary Modules
+| Module | Category | Description | Est. Size |
+|--------|----------|-------------|-----------|
+| Microsoft.Graph | Graph | Microsoft Graph PowerShell SDK | 280 MB |
+| Microsoft.Graph.Authentication | Graph | Graph Authentication Module | 15 MB |
+| Az | Azure | Azure PowerShell Module | 450 MB |
+| ExchangeOnlineManagement | Exchange | Exchange Online V3 Module | 40 MB |
+| MicrosoftTeams | Teams | Microsoft Teams Module | 35 MB |
+| PnP.PowerShell | SharePoint | SharePoint PnP Module | 120 MB |
+| Microsoft.Online.SharePoint.PowerShell | SharePoint | SharePoint Online Management | 30 MB |
+| Microsoft.PowerApps.PowerShell | PowerApps | PowerApps Module | 25 MB |
+| Microsoft.PowerApps.Administration.PowerShell | PowerApps | PowerApps Admin Module | 25 MB |
+| Microsoft.WinGet.Client | Other | Windows Package Manager | 10 MB |
+
+### 🔧 Core System Modules
+| Module | Description | Special Handling |
+|--------|-------------|------------------|
+| PowerShellGet | Module installation framework | Requires special conflict resolution |
+| PackageManagement | Package management framework | Requires special conflict resolution |
+
+### 🗑️ Deprecated Modules (Auto-Removed)
+| Deprecated Module | Replacement | Reason |
+|-------------------|-------------|--------|
+| AzureAD | Microsoft.Graph | Microsoft deprecated AzureAD module |
+| AzureADPreview | Microsoft.Graph | Preview version deprecated |
+| MSOnline | Microsoft.Graph | Legacy module deprecated |
+| AIPService | Microsoft.Graph | Functionality moved to Graph |
+| SharePointPnPPowerShellOnline | PnP.PowerShell | Replaced by new PnP module |
+| WindowsAutoPilotIntune | Microsoft.Graph | Functionality integrated into Graph |
+
+## Usage Examples
+
+### Basic Operations
+
+#### 1. Standard Update (Recommended)
+```powershell
+.\o365-update.ps1
+```
+- Updates all modules automatically
+- No user prompts
+- Automatic cleanup of old versions
+- Progress tracking enabled
+
+#### 2. Interactive Mode
+```powershell
+.\o365-update.ps1 -Prompt
+```
+- Prompts before each module installation
+- Interactive cleanup decisions
+- User control over all operations
+
+#### 3. Check-Only Mode
+```powershell
+.\o365-update.ps1 -CheckOnly
+```
+- Reports module versions without making changes
+- Useful for auditing current state
+- No installations or updates performed
+
+### Advanced Operations
+
+#### 4. Specific Module Categories
+```powershell
+# Update only Microsoft Graph modules
+.\o365-update.ps1 -ModuleScope Graph
+
+# Update Azure and Graph modules
+.\o365-update.ps1 -ModuleScope Azure,Graph
+
+# Update Teams and SharePoint modules
+.\o365-update.ps1 -ModuleScope Teams,SharePoint
+```
+
+#### 5. Session Management
+```powershell
+# Check for session conflicts
+.\o365-update.ps1 -CheckSessions
+
+# Automatically resolve conflicts
+.\o365-update.ps1 -TerminateConflicts
+```
+
+#### 6. Logging and Troubleshooting
+```powershell
+# Create detailed log
+.\o365-update.ps1 -CreateLog
+
+# Custom log location
+.\o365-update.ps1 -CreateLog -LogPath "C:\Logs"
+
+# Preserve multiple versions for testing
+.\o365-update.ps1 -SkipVersionCleanup -Prompt
+```
+
+### Maintenance Operations
+
+#### 7. Comprehensive Cleanup
+```powershell
+# Skip automatic cleanup, use interactive mode
+.\o365-update.ps1 -SkipVersionCleanup -Prompt
+
+# Skip deprecated module removal
+.\o365-update.ps1 -SkipDeprecatedCleanup
+
+# Preserve legacy modules and versions
+.\o365-update.ps1 -SkipDeprecatedCleanup -SkipVersionCleanup
+```
+
+## Script Execution Flow
 
 ### 1. Initialization Phase
+```
+📋 Load Configuration
+├── Parse command-line parameters
+├── Set execution preferences
+├── Initialize color scheme
+└── Load module definitions
 
-- Validates administrator privileges
-- Checks PowerShell version compatibility
-- Initializes logging (if requested)
-- Displays script version and configuration
+🔍 Prerequisites Check
+├── PowerShell version validation
+├── Administrator privileges verification
+├── Execution policy assessment
+└── Language mode detection
+```
 
-### 2. Session Conflict Detection
+### 2. Pre-Flight Checks
+```
+🌐 Network Connectivity Test
+├── PowerShell Gallery accessibility
+├── Microsoft Download Center connectivity
+├── NuGet.org availability
+└── Connection optimization setup
 
-- Scans for running PowerShell processes
-- Identifies potential module conflicts
-- Offers resolution options:
-  - Manual termination
-  - Automatic termination (-TerminateConflicts)
-  - Continue with warnings
+🔧 System Optimization
+├── TLS 1.2 configuration
+├── Connection limit adjustment
+├── Background job capability check
+└── Language mode adaptations
+```
 
-### 3. Deprecated Module Cleanup
+### 3. Module Processing
+```
+📊 Module Discovery
+├── Filter modules by scope
+├── Check current versions
+├── Identify update requirements
+└── Generate installation estimates
 
-- Identifies deprecated modules
-- Estimates removal time
-- Removes old modules with progress tracking
-- Handles both PowerShellGet and MSI-installed modules
+🧹 Cleanup Operations (Optional)
+├── Remove deprecated modules
+├── Identify version conflicts
+├── User confirmation (if prompted)
+└── Cleanup execution
 
-### 4. Core Module Updates
+🚀 Module Operations
+├── Install missing modules
+├── Update outdated modules
+├── Progress tracking with estimates
+└── Error handling and retry logic
+```
 
-- Special handling for PowerShellGet and PackageManagement
-- Implements side-by-side installation to prevent conflicts
-- Suppresses "module in use" warnings
-- Provides clear user guidance
+### 4. Finalization
+```
+✅ Post-Processing
+├── Version verification
+├── Automatic cleanup (if enabled)
+├── Operation summary generation
+└── Log file completion
 
-### 5. Standard Module Processing
+📋 Reporting
+├── Success/failure counts
+├── Time statistics
+├── Recommendations
+└── Next steps guidance
+```
 
-- Updates existing modules to latest versions
-- Installs missing modules
-- Uses optimized installation for large modules
-- Displays progress with time estimates
+## Performance Characteristics
 
-### 6. Completion and Verification
+### Installation Time Estimates
 
-- Summarizes operations performed
-- Provides guidance for core module activation
-- Offers troubleshooting information
-- Stops transcript logging
+#### Normal Language Mode
+| Module | Install Time | Update Time |
+|--------|--------------|-------------|
+| Az | ~3 minutes | ~4 minutes |
+| Microsoft.Graph | ~2 minutes | ~2.5 minutes |
+| PnP.PowerShell | ~1.3 minutes | ~1.7 minutes |
+| Teams | ~45 seconds | ~55 seconds |
+| Exchange Online | ~45 seconds | ~55 seconds |
 
-## Azure Best Practices Implementation
+#### Constrained Language Mode
+| Module | Install Time | Update Time |
+|--------|--------------|-------------|
+| Az | ~15 minutes | ~20 minutes |
+| Microsoft.Graph | ~10 minutes | ~12.5 minutes |
+| PnP.PowerShell | ~4 minutes | ~5 minutes |
+| Teams | ~60 seconds | ~75 seconds |
+| Exchange Online | ~50 seconds | ~65 seconds |
 
-The script implements several Azure best practices for PowerShell module management:
+> **Note**: Times vary based on network speed, system performance, and security software.
 
-### Network Optimization
+## Special Handling Scenarios
 
-- Uses PowerShell Gallery's CDN for faster downloads
-- Implements parallel downloads where possible
-- Optimizes package source configuration
+### Constrained Language Mode
+The script includes enhanced support for Constrained Language Mode environments:
 
-### Side-by-Side Installation
+#### Features
+- Extended timeout values for security verification
+- Phase-specific progress tracking
+- Enhanced user guidance and expectations
+- Fallback mechanisms for restricted operations
 
-- Prevents "module in use" conflicts
-- Allows updates without closing PowerShell sessions
-- Maintains system stability during updates
+#### Expected Behavior
+```
+⚠️ CONSTRAINED LANGUAGE MODE DETECTED
+Module: Az requires extended processing time due to security restrictions
 
-### Comprehensive Error Handling
+📋 EXPECTED PHASES:
+1. Download Phase (2-3 minutes)
+2. Installation Phase (5-7 minutes)  
+3. Verification Phase (5-8 minutes) ⚠️ May appear frozen
+4. Cleanup Phase (1-2 minutes)
 
-- Specific handling for common module conflicts
-- Retry logic for transient failures
-- Graceful degradation for compatibility issues
-- User-friendly error messages
+⚠️ IMPORTANT: The verification phase will appear to freeze/hang
+This is normal behavior in Constrained Language Mode!
+Please be patient and do not cancel the operation.
+```
 
-## Session Conflict Resolution
+### Core Module Conflicts
+PowerShellGet and PackageManagement modules require special handling:
 
-### Detection Process
+#### Resolution Strategy
+1. **Detection**: Identify if core modules are in use
+2. **Side-by-side Installation**: Install new versions alongside existing
+3. **Conflict Suppression**: Suppress "currently in use" warnings
+4. **User Guidance**: Explain the process and expected behavior
+5. **Verification**: Confirm successful installation
 
-The script identifies conflicting PowerShell sessions:
+#### User Messages
+```
+🔧 Resolving 'PowerShellGet' module conflict...
+📋 Core Module Conflict Resolution for 'PowerShellGet':
 
-- Windows PowerShell (powershell.exe)
-- PowerShell Core (pwsh.exe)
-- PowerShell ISE (powershell_ise.exe)
-- VS Code with PowerShell extensions
-- Windows Terminal sessions
+Why this happens:
+• PowerShellGet is essential to PowerShell and remains loaded
+• Windows locks these modules to prevent system instability
+• This is normal and expected behavior
 
-### Resolution Options
-
-- **Manual Resolution**: User closes applications manually
-- **Interactive Termination**: Script prompts for permission to close
-- **Automatic Termination**: -TerminateConflicts parameter handles automatically
-
-### Safety Features
-
-- Never terminates the current PowerShell session
-- Uses graceful termination for GUI applications
-- Provides clear warnings about data loss risks
-- Verifies successful termination
-
-## Progress Tracking
-
-### Time Estimation
-
-The script provides accurate time estimates based on:
-
-- Module size and complexity
-- Historical performance data
-- Network conditions
-- System specifications
-
-### Real-time Updates
-
-- Progress bars for individual modules
-- Overall completion percentage
-- Estimated time remaining
-- Current operation status
-
-### Performance Metrics
-
-- Actual vs. estimated time comparison
-- Installation speed analysis
-- Variance reporting for future improvements
+✅ Automatic Resolution:
+• New version installed successfully in background
+• Current session continues using existing version
+• New version will activate on next PowerShell restart
+```
 
 ## Error Handling
 
-### Common Issues and Solutions
+### Common Scenarios
 
-| Error Type | Cause | Solution |
-|------------|-------|----------|
-| Access Denied | Not running as Administrator | Run PowerShell as Administrator |
-| Module In Use | PowerShell sessions have modules loaded | Use -TerminateConflicts or close sessions |
-| Network Timeout | Slow/unreliable connection | Script automatically retries |
-| Disk Space | Insufficient storage | Free up disk space (minimum 2GB) |
-| Execution Policy | Restricted PowerShell execution | Set execution policy to RemoteSigned |
-
-### Retry Logic
-
-- Automatic retries for transient network issues
-- Configurable retry delays
-- Smart backoff strategies
-- Maximum retry limits to prevent infinite loops
-
-## Logging and Auditing
-
-### Transcript Logging
-
-Enable with `-CreateLog` parameter to capture:
-
-- All script output and errors
-- Module installation/update details
-- Session conflict resolution actions
-- Performance metrics and timing
-- User interactions and responses
-
-### Log Contents
-
-- Timestamp for all operations
-- Success/failure status for each module
-- Error details and resolution attempts
-- Performance benchmarks
-- System configuration information
-
-### Log File Format
-
-```
-PowerShell transcript start
-Start time: 20240624092345
-Username: DOMAIN\username
-RunAs User: DOMAIN\username
-Configuration Name: 
-Machine: COMPUTER-NAME (Microsoft Windows NT 10.0.19045.0)
-Host Application: C:\Windows\System32\WindowsPowerShell\v1.0\powershell.exe
-Process ID: 12345
-PSVersion: 5.1.19041.4648
-...
+#### Network Connectivity Issues
+```powershell
+# Automatic retry with exponential backoff
+# Fallback to alternative repositories
+# User guidance for manual resolution
 ```
 
-## Troubleshooting
+#### Permission Problems
+```powershell
+# Administrator privilege verification
+# Execution policy guidance
+# UAC elevation prompts
+```
 
-### Module Installation Issues
+#### Module Conflicts
+```powershell
+# Session conflict detection
+# Automatic termination options
+# Manual resolution guidance
+```
 
-**Problem**: Modules fail to install or update
+#### Disk Space Issues
+```powershell
+# Pre-installation space checks
+# Cleanup recommendations
+# Alternative installation locations
+```
 
+## Logging and Troubleshooting
+
+### Log File Structure
+When `-CreateLog` is specified, the script creates detailed transcript logs:
+
+```
+📋 Log Location: %TEMP%\o365-update-YYYYMMDD-HHMMSS.log
+
+Log Contents:
+├── Script parameters and configuration
+├── System environment details
+├── Prerequisites check results
+├── Network connectivity test results
+├── Module processing details
+├── Installation/update progress
+├── Error messages and stack traces
+└── Final summary and recommendations
+```
+
+### Troubleshooting Common Issues
+
+#### "Module Currently in Use" Errors
+**Symptoms**: Installation fails with "currently in use" message
 **Solutions**:
-- Verify internet connectivity
-- Check PowerShell Gallery accessibility
-- Run as Administrator
-- Clear PowerShell Gallery cache
-- Temporarily disable antivirus real-time protection
+1. Use `-TerminateConflicts` parameter
+2. Close other PowerShell sessions
+3. Restart PowerShell and retry
+4. For core modules, this is normal behavior
 
-### Session Conflict Issues
-
-**Problem**: "Module in use" errors persist
-
+#### PowerShell Gallery Connectivity
+**Symptoms**: Cannot reach PowerShell Gallery
 **Solutions**:
-- Use `-TerminateConflicts` parameter
-- Manually close all PowerShell windows
-- Restart computer if conflicts persist
-- Check for background PowerShell processes
+1. Check internet connectivity
+2. Verify firewall settings
+3. Try alternative repository
+4. Use `-SkipConnectivityCheck` to bypass
 
-### Permission Issues
-
-**Problem**: Access denied errors
-
+#### Constrained Language Mode Issues
+**Symptoms**: Extended installation times, apparent freezing
 **Solutions**:
-- Run PowerShell as Administrator
-- Check user account permissions
-- Verify execution policy settings
-- Review Windows User Account Control settings
+1. Be patient - this is normal
+2. Allow extended timeouts
+3. Don't cancel during verification phase
+4. Consider unrestricted environment
 
-## Security Considerations
+#### Permission Denied Errors
+**Symptoms**: Access denied during installation
+**Solutions**:
+1. Run as Administrator
+2. Check execution policy
+3. Verify user permissions
+4. Temporarily disable antivirus
 
-### Digital Signatures
+## Best Practices
 
-- All modules are downloaded from the official PowerShell Gallery
-- Publisher verification is performed where supported
-- TLS 1.2 encryption for all communications
+### 🎯 Recommended Usage Patterns
 
-### Execution Safety
+#### For Production Environments
+```powershell
+# Standard production update
+.\o365-update.ps1 -CreateLog -LogPath "C:\AdminLogs"
+```
 
-- Requires administrator privileges for system-wide installations
-- Validates module sources before installation
-- Provides clear warnings before terminating processes
+#### For Development/Testing
+```powershell
+# Interactive mode with version preservation
+.\o365-update.ps1 -Prompt -SkipVersionCleanup
+```
 
-### Data Protection
+#### For Auditing
+```powershell
+# Check-only mode with specific scope
+.\o365-update.ps1 -CheckOnly -ModuleScope Graph,Azure -CreateLog
+```
 
-- No sensitive data is logged or transmitted
-- User credentials are never requested or stored
-- All operations are performed locally
+#### For Maintenance Windows
+```powershell
+# Comprehensive update with conflict resolution
+.\o365-update.ps1 -TerminateConflicts -CreateLog
+```
+
+### 🛡️ Safety Guidelines
+
+1. **Always run as Administrator** for proper module management
+2. **Close other PowerShell sessions** to prevent conflicts
+3. **Create logs** for troubleshooting and auditing
+4. **Test in non-production** environments first
+5. **Backup critical scripts** before major updates
+6. **Review deprecated module impacts** before cleanup
+
+### ⚡ Performance Optimization
+
+1. **Use `-TerminateConflicts`** to avoid manual session management
+2. **Run during off-hours** for large module updates
+3. **Ensure adequate disk space** (minimum 2GB free)
+4. **Use wired network connection** for faster downloads
+5. **Temporarily disable antivirus** during installation
 
 ## Version History
 
-### Version 2.8 (Current)
+### Version 2.9 (June 2025)
+- **Major Feature**: Eliminated "⚠️ Multiple versions installed" warnings
+- Added automatic cleanup of old module versions
+- Enhanced interactive cleanup prompts
+- Added comprehensive cleanup reporting
+- Improved user experience with version management
 
+### Version 2.8
 - Eliminated duplicate session conflict prompts
-- Enhanced silent mode functionality
 - Fixed PowerShell 5.x compatibility issues
-- Streamlined user experience
+- Streamlined session conflict workflow
+- Enhanced state tracking
 
 ### Version 2.7
-
 - Eliminated "PackageManagement is currently in use" warnings
-- Enhanced comprehensive output stream suppression
+- Enhanced output stream suppression
 - Improved Azure best practice implementation
 - Added comprehensive preference restoration
 
 ### Version 2.6
-
 - Enhanced core module conflict resolution
-- Added intelligent conflict resolution function
-- Improved side-by-side installation with warning suppression
-- Enhanced completion messages
+- Improved side-by-side installation handling
+- Added proactive user guidance
+- Enhanced error handling for core modules
 
-## Contributing
+## Security Considerations
 
-To contribute to this script:
+### Data Privacy
+- **No data collection**: Script doesn't collect or transmit user data
+- **Local operation**: All operations performed locally
+- **Microsoft repositories only**: Only connects to trusted Microsoft sources
 
-1. Follow Azure PowerShell best practices
-2. Test with multiple PowerShell versions
-3. Ensure backward compatibility
-4. Document new features thoroughly
-5. Include appropriate error handling
+### Network Security
+- **TLS 1.2 enforced**: Secure communications only
+- **Certificate validation**: Verifies publisher certificates
+- **Trusted repositories**: Only uses Microsoft PowerShell Gallery
 
-## Support
+### System Security
+- **Administrator required**: Ensures proper permissions
+- **Module signing**: Verifies signed modules where possible
+- **Execution policy**: Respects system execution policies
 
-For issues and support:
+## Support and Community
 
-- **Documentation**: Microsoft PowerShell Documentation
-- **PowerShell Gallery**: Official PowerShell Gallery
+### Documentation Resources
+- **Primary Documentation**: [GitHub Wiki](https://github.com/directorcia/Office365/wiki)
+- **Script Repository**: [GitHub - Office365](https://github.com/directorcia/Office365)
+- **Microsoft Documentation**: [PowerShell Gallery](https://www.powershellgallery.com)
 
-## License
+### Community Support
+- **GitHub Issues**: Report bugs and feature requests
+- **PowerShell Community**: General PowerShell support
+- **Microsoft Tech Community**: Official Microsoft support forums
 
-This script is provided under the MIT License. See the repository for full license terms.
+### Contributing
+Contributions are welcome! Please:
+1. Fork the repository
+2. Create feature branches
+3. Submit pull requests
+4. Follow existing code style
+5. Include documentation updates
+
+## Conclusion
+
+The Microsoft Cloud PowerShell Module Updater provides a comprehensive, reliable solution for managing Microsoft Cloud PowerShell modules. With its robust error handling, intelligent conflict resolution, and user-friendly interface, it streamlines the often complex task of maintaining up-to-date PowerShell environments for Microsoft cloud services.
+
+Whether you're managing a single workstation or deploying across an enterprise environment, this script offers the flexibility and reliability needed for successful PowerShell module management.
 
 ---
 
-**Last Updated**: June 2025  
-**Script Version**: 2.8  
-**Documentation Version**: 1.0
+**Last Updated**: June 26, 2025  
+**Document Version**: 1.0  
+**Script Version**: 2.9
