@@ -1,318 +1,437 @@
 ## Overview
 
-The `test-m365-connection-speed.ps1` script is a comprehensive PowerShell tool designed to test network connectivity, DNS resolution times, and HTTP response times to various Microsoft 365 service endpoints. It provides detailed network performance metrics and diagnostics for M365 services including Exchange Online, SharePoint Online, Teams, OneDrive, and other core services.
+The `test-m365-connection-speed.ps1` script is a comprehensive PowerShell tool designed to test network connectivity, performance, and authentication status for Microsoft 365 services. It provides detailed analysis of connection quality, latency, and bandwidth to help diagnose M365 connectivity issues.
 
 ## Features
 
-### Core Functionality
-- **Network Connectivity Testing**: Tests DNS resolution, port connectivity, and HTTPS response times
-- **Multiple M365 Services**: Covers all major Microsoft 365 endpoints
-- **Bandwidth Testing**: Optional download speed testing using Microsoft endpoints
-- **Authentication Testing**: Optional authenticated API call testing
-- **Multiple Output Formats**: Console, CSV, JSON, and HTML reports
-- **Public IP Detection**: Automatically detects and displays workstation's public IP address
-- **Connection Quality Assessment**: Categorizes performance with color-coded quality bands
+### Core Testing Capabilities
+- **DNS Resolution Testing**: Measures time to resolve M365 service domains
+- **Port Connectivity Testing**: Verifies TCP connections to M365 endpoints
+- **HTTPS Response Testing**: Tests HTTP/HTTPS response times and status codes
+- **Bandwidth Testing**: Optional download speed testing via M365 endpoints
+- **Authentication Testing**: Optional testing of authenticated M365 API calls
+- **Public IP Detection**: Identifies the workstation's public IP address
 
-### Quality Bands
-The script uses the following latency thresholds to assess connection quality:
+### Data Security & Upload
+- **Secure Azure Blob Storage Upload**: Anonymous, secure upload to CIAOPS storage
+- **Unlimited Upload Quota**: No restrictions on number of uploads
+- **Private Storage**: Uploaded files are not publicly accessible
+- **Data Anonymization**: User identifiers are hashed for privacy
 
-| Quality | Latency Range | Description |
-|---------|---------------|-------------|
-| **Excellent** | < 100ms | Outstanding performance - ideal for real-time collaboration |
-| **Good** | 100-200ms | Very responsive - suitable for most M365 activities |
-| **Fair** | 200-300ms | Noticeable delays - minor delays in real-time applications |
-| **Poor** | 300-500ms | Significant delays - may affect user experience |
-| **Very Poor** | > 500ms | Severe delays - consider network optimization |
+### Output Formats
+- **Console Output**: Real-time colored console display
+- **HTML Report**: Interactive, responsive web report with charts
+- **CSV Export**: Structured data for analysis
+- **JSON Export**: Machine-readable format for integration
 
-## Prerequisites
+## Installation & Prerequisites
 
-### PowerShell Requirements
-- **PowerShell Version**: 5.1 or higher
-- **Execution Policy**: Must allow script execution
-- **Administrator Rights**: Not required for basic testing
+### Required PowerShell Version
+- PowerShell 5.1 or later (PowerShell 7+ recommended)
 
-### Optional Modules (for Authentication Testing)
-- `Microsoft.Graph.Authentication` - For Microsoft Graph testing
-- `ExchangeOnlineManagement` - For Exchange Online testing
-- `Microsoft.Online.SharePoint.PowerShell` - For SharePoint testing
-- `MicrosoftTeams` - For Teams testing
+### Optional Modules (for enhanced authentication testing)
+```powershell
+# Microsoft Graph PowerShell
+Install-Module Microsoft.Graph -Scope CurrentUser
+
+# Exchange Online Management
+Install-Module ExchangeOnlineManagement -Scope CurrentUser
+
+# SharePoint Online Management
+Install-Module Microsoft.Online.SharePoint.PowerShell -Scope CurrentUser
+
+# Microsoft Teams PowerShell
+Install-Module MicrosoftTeams -Scope CurrentUser
+```
 
 ### Network Requirements
-- **Internet Connectivity**: Required for all tests
-- **DNS Resolution**: Must be able to resolve Microsoft 365 domains
-- **HTTPS Access**: Port 443 must be accessible
-- **Firewall Configuration**: M365 endpoints must not be blocked
+- Internet connectivity
+- Access to Microsoft 365 endpoints (ports 80, 443)
+- Firewall/proxy allowing connections to M365 services
 
-## Script Parameters
+## Usage Examples
 
-### Basic Parameters
+### Basic Connection Test
+```powershell
+.\test-m365-connection-speed.ps1
+```
+Tests all M365 endpoints with default settings and generates an HTML report.
+
+### Comprehensive Test with Bandwidth
+```powershell
+.\test-m365-connection-speed.ps1 -IncludeBandwidthTest -TestDuration 30
+```
+Includes bandwidth testing for 30 seconds per endpoint.
+
+### Authentication-Enhanced Testing
+```powershell
+.\test-m365-connection-speed.ps1 -IncludeAuthentication
+```
+Prompts for M365 authentication and tests API access.
+
+### Export to Specific Format
+```powershell
+.\test-m365-connection-speed.ps1 -OutputFormat CSV -OutputPath "C:\Reports\m365-test.csv"
+```
+Exports results to CSV format at specified location.
+
+### Upload Results to CIAOPS
+```powershell
+.\test-m365-connection-speed.ps1 -UploadResults
+```
+Automatically uploads results to CIAOPS for analysis.
+
+### View Upload Statistics
+```powershell
+.\test-m365-connection-speed.ps1 -ShowUploadStats
+```
+Displays current upload quota and usage statistics.
+
+### Detailed Logging
+```powershell
+.\test-m365-connection-speed.ps1 -DetailedLogging
+```
+Enables detailed transcript logging to file.
+
+## Parameters Reference
 
 | Parameter | Type | Default | Description |
 |-----------|------|---------|-------------|
 | `TestDuration` | Int | 10 | Duration in seconds for bandwidth testing (5-300) |
-| `IncludeBandwidthTest` | Switch | False | Include bandwidth testing using Microsoft endpoints |
-| `OutputFormat` | String | "HTML" | Output format: Console, CSV, JSON, or HTML |
-| `OutputPath` | String | (none) | Path to save results when using CSV, JSON, or HTML output |
-| `DetailedLogging` | Switch | False | Enable detailed logging to temp file |
-| `IncludeAuthentication` | Switch | False | Include authentication tests (requires interactive login) |
-| `SkipAuthenticationCheck` | Switch | False | Skip checking for existing authentication tokens |
+| `IncludeBandwidthTest` | Switch | False | Include bandwidth/speed testing |
+| `OutputFormat` | String | "HTML" | Output format: Console, CSV, JSON, HTML |
+| `OutputPath` | String | Auto | Custom path for output files |
+| `DetailedLogging` | Switch | False | Enable detailed logging to file |
+| `IncludeAuthentication` | Switch | False | Include M365 authentication testing |
+| `SkipAuthenticationCheck` | Switch | False | Skip checking existing authentication |
+| `UploadResults` | Switch | False | Upload results to CIAOPS Azure storage |
+| `ShowUploadStats` | Switch | False | Display upload statistics and quota |
 
-### Parameter Examples
-```powershell
-# Basic usage with default HTML output
-.\test-m365-connection-speed.ps1
+## Tested Microsoft 365 Services
 
-# Include bandwidth testing with detailed logging
-.\test-m365-connection-speed.ps1 -IncludeBandwidthTest -DetailedLogging
+### Core Services
+1. **Exchange Online**
+   - Primary: `outlook.office365.com`
+   - Secondary: `outlook.office.com`
+   - Port: 443 (HTTPS)
 
-# Generate CSV report with custom output path
-.\test-m365-connection-speed.ps1 -OutputFormat CSV -OutputPath "C:\Reports\m365-test.csv"
+2. **SharePoint Online**
+   - Primary: `sharepoint.com`
+   - Secondary: `*.sharepoint.com`
+   - Port: 443 (HTTPS)
 
-# Full testing with authentication and 30-second bandwidth test
-.\test-m365-connection-speed.ps1 -IncludeAuthentication -IncludeBandwidthTest -TestDuration 30
-```
+3. **Microsoft Teams**
+   - Primary: `teams.microsoft.com`
+   - Secondary: `teams.live.com`
+   - Port: 443 (HTTPS)
 
-## Tested M365 Services
+4. **OneDrive for Business**
+   - Primary: `onedrive.live.com`
+   - Secondary: `*.files.1drv.com`
+   - Port: 443 (HTTPS)
 
-The script tests the following Microsoft 365 services:
+5. **Azure Active Directory**
+   - Primary: `login.microsoftonline.com`
+   - Secondary: `login.windows.net`
+   - Port: 443 (HTTPS)
 
-| Service | Primary Endpoint | Secondary Endpoint | Description |
-|---------|------------------|-------------------|-------------|
-| **Exchange Online** | outlook.office365.com | outlook.office.com | Email and calendar services |
-| **SharePoint Online** | sharepoint.com | *.sharepoint.com | Document collaboration |
-| **Microsoft Teams** | teams.microsoft.com | teams.live.com | Communication and collaboration |
-| **OneDrive for Business** | onedrive.live.com | *.files.1drv.com | File storage and sync |
-| **Azure Active Directory** | login.microsoftonline.com | login.windows.net | Authentication services |
-| **Office Online** | office.com | www.office.com | Web-based Office applications |
-| **Microsoft Graph** | graph.microsoft.com | graph.windows.net | Unified API endpoint |
-| **Power Platform** | make.powerapps.com | powerapps.microsoft.com | Low-code development |
-| **Microsoft Viva** | myanalytics.microsoft.com | insights.viva.office.com | Employee experience |
-| **Microsoft Purview** | compliance.microsoft.com | purview.microsoft.com | Compliance and governance |
+6. **Office Online**
+   - Primary: `office.com`
+   - Secondary: `www.office.com`
+   - Port: 443 (HTTPS)
 
-## Test Components
+7. **Microsoft Graph**
+   - Primary: `graph.microsoft.com`
+   - Secondary: `graph.windows.net`
+   - Port: 443 (HTTPS)
 
-### 1. DNS Resolution Testing
-- **Purpose**: Measures how quickly domain names resolve to IP addresses
-- **Target**: < 20ms for optimal performance
-- **Common Issues**: Slow DNS servers, DNS filtering, network configuration
+8. **Power Platform**
+   - Primary: `make.powerapps.com`
+   - Secondary: `powerapps.microsoft.com`
+   - Port: 443 (HTTPS)
 
-### 2. Port Connectivity Testing
-- **Purpose**: Verifies TCP connection to port 443 (HTTPS)
-- **Target**: < 100ms for local networks, < 300ms for remote
-- **Common Issues**: Firewall blocking, proxy configuration, network routing
+9. **Microsoft Viva**
+   - Primary: `myanalytics.microsoft.com`
+   - Secondary: `insights.viva.office.com`
+   - Port: 443 (HTTPS)
 
-### 3. HTTPS Response Testing
-- **Purpose**: Measures SSL/TLS handshake and HTTP response time
-- **Method**: HEAD request (fallback to GET if needed)
-- **Target**: < 200ms for good performance
-- **Common Issues**: SSL certificate issues, server load, network latency
+10. **Microsoft Purview**
+    - Primary: `compliance.microsoft.com`
+    - Secondary: `purview.microsoft.com`
+    - Port: 443 (HTTPS)
 
-### 4. Bandwidth Testing (Optional)
-- **Purpose**: Measures download speed using Microsoft endpoints
-- **Method**: Multiple requests over specified duration
-- **Endpoints**: microsoft.com, office.com, portal.azure.com
-- **Metrics**: Download speed in Mbps, total data transferred
+## Test Execution Flow
 
-### 5. Authentication Testing (Optional)
-- **Purpose**: Tests authenticated API calls to M365 services
-- **Requirements**: Interactive login, appropriate PowerShell modules
-- **Services**: Microsoft Graph, Exchange Online, SharePoint, Teams
+### 1. Initialization Phase
+- Parameter validation and default value assignment
+- Logging setup (if detailed logging enabled)
+- Azure upload configuration loading
+- Public IP address detection
 
-## Execution Process
+### 2. Authentication Phase (if enabled)
+- Check existing authentication status for M365 services
+- Prompt for interactive authentication if needed
+- Establish connections to requested services
 
-### Phase 1: Initialization
-1. **Parameter Validation**: Validates input parameters and ranges
-2. **Logging Setup**: Configures detailed logging if requested
-3. **Module Checking**: Verifies optional modules for authentication testing
-4. **Public IP Detection**: Determines workstation's public IP address
+### 3. Connectivity Testing Phase
+For each M365 endpoint:
+- **DNS Resolution Test**: Measure domain name resolution time
+- **Port Connectivity Test**: Test TCP connection to port 443
+- **HTTPS Response Test**: Send HTTP request and measure response time
+- **Authentication Test**: Test API access (if authenticated)
 
-### Phase 2: Network Testing
-1. **Service Iteration**: Tests each M365 service endpoint sequentially
-2. **DNS Resolution**: Resolves each endpoint's domain name
-3. **Port Testing**: Establishes TCP connection on port 443
-4. **HTTPS Testing**: Performs HTTP request and measures response time
-5. **Progress Reporting**: Updates progress bar and displays real-time results
+### 4. Bandwidth Testing Phase (if enabled)
+- Test download speeds using stable M365 endpoints
+- Measure throughput and connection stability
+- Calculate average speeds across multiple requests
 
-### Phase 3: Bandwidth Testing (Optional)
-1. **Endpoint Selection**: Uses predefined Microsoft endpoints
-2. **Download Testing**: Performs multiple requests over specified duration
-3. **Speed Calculation**: Calculates average download speed in Mbps
-4. **Results Collection**: Stores bandwidth metrics for reporting
+### 5. Results Processing Phase
+- Calculate summary statistics and connection quality ratings
+- Generate output in requested format(s)
+- Display results and recommendations
 
-### Phase 4: Authentication Testing (Optional)
-1. **Module Verification**: Checks for required PowerShell modules
-2. **Interactive Login**: Prompts for user credentials if needed
-3. **API Testing**: Tests authenticated calls to each service
-4. **Token Validation**: Verifies authentication status
+### 6. Upload Phase (optional)
+- Prompt user for upload consent (interactive mode)
+- Generate HTML report for upload if needed
+- Securely upload to CIAOPS Azure Blob Storage
+- Display upload confirmation and statistics
 
-### Phase 5: Results Processing
-1. **Data Aggregation**: Combines all test results
-2. **Quality Assessment**: Applies quality bands to latency measurements
-3. **Statistical Calculation**: Computes averages, minimums, maximums
-4. **Report Generation**: Creates output in specified format
+## Connection Quality Ratings
+
+The script provides automatic connection quality assessment based on average latency:
+
+| Rating | Latency Range | Description | User Experience |
+|--------|---------------|-------------|-----------------|
+| **Excellent** | < 100ms | Outstanding performance | Ideal for real-time collaboration and video conferencing |
+| **Good** | 100-199ms | Very responsive | Suitable for most M365 activities including Teams calls |
+| **Fair** | 200-299ms | Noticeable delays | Minor delays in real-time applications |
+| **Poor** | 300-499ms | Significant delays | Video calls may be choppy, slower file operations |
+| **Very Poor** | ≥ 500ms | Severe delays | Productivity impact, network optimization needed |
 
 ## Output Formats
 
-### Console Output
-- **Real-time Progress**: Shows testing progress with color-coded status
-- **Summary Statistics**: Displays overall performance metrics
-- **Quality Assessment**: Shows connection quality with explanations
-- **Recommendations**: Provides actionable advice based on results
+### HTML Report Features
+- **Interactive Dashboard**: Real-time metrics with color-coded status
+- **Responsive Design**: Mobile and desktop optimized
+- **Visual Charts**: Latency distribution and performance trends
+- **Service Details**: Comprehensive breakdown per M365 service
+- **Recommendations**: Automated suggestions based on test results
+- **Export Options**: Print-friendly and shareable format
 
-### HTML Report
-- **Professional Layout**: Modern, responsive design with Microsoft branding
-- **Interactive Elements**: Hover effects, color-coded tables
-- **Visual Indicators**: Progress bars for bandwidth, color-coded latency
-- **Comprehensive Legends**: Explains quality bands and test components
-- **Recommendations Section**: Tailored advice based on test results
+### CSV Export Structure
+```csv
+Service,Endpoint,Description,OverallSuccess,TotalLatency,DNSSuccess,DNSTime,PortSuccess,PortTime,HTTPSSuccess,HTTPSTime,HTTPSStatus,AuthSuccess,AuthTime,AuthInfo,WorkstationPublicIP
+```
 
-### CSV Export
-- **Structured Data**: Comma-separated values for analysis
-- **Headers**: Service, Endpoint, Status, DNS, Port, HTTPS, Total Latency
-- **Import Ready**: Compatible with Excel, Power BI, and other tools
-- **Timestamp Information**: Includes test execution time
+### JSON Export Structure
+```json
+{
+  "Summary": {
+    "TestStart": "datetime",
+    "TestEnd": "datetime",
+    "TotalEndpoints": "number",
+    "SuccessfulConnections": "number",
+    "FailedConnections": "number",
+    "AverageLatency": "number",
+    "MaxLatency": "number",
+    "MinLatency": "number"
+  },
+  "TestResults": [...],
+  "BandwidthResults": [...],
+  "AuthenticationStatus": {...}
+}
+```
 
-### JSON Export
-- **Machine Readable**: Structured data for API consumption
-- **Nested Objects**: Detailed breakdown of each test component
-- **Metadata Included**: Test parameters, execution time, summary statistics
-- **Integration Ready**: Suitable for monitoring systems and dashboards
+## Security and Privacy
 
-## Performance Benchmarks
+### Data Protection
+- **Anonymous Identification**: User identifiers are SHA256 hashed
+- **No Personal Data**: No personally identifiable information collected
+- **Secure Transmission**: All uploads use HTTPS encryption
+- **Private Storage**: Uploaded files stored in private Azure containers
 
-### Latency Expectations
-- **Local Network**: < 50ms total latency
-- **Broadband Internet**: 50-150ms total latency
-- **Corporate Network**: 100-300ms total latency
-- **Mobile/Satellite**: 300-800ms total latency
+### Upload Security Features
+- **Write-Only Access**: SAS tokens only allow file upload
+- **No Public Access**: Uploaded files cannot be viewed by others
+- **Unique File Names**: Each upload gets a randomized, unique identifier
+- **Time-Limited Access**: SAS tokens have expiration dates
 
-### DNS Resolution Targets
-- **Excellent**: < 10ms
-- **Good**: 10-50ms
-- **Acceptable**: 50-100ms
-- **Poor**: > 100ms
-
-### Bandwidth Expectations
-- **Basic Productivity**: 1-2 Mbps
-- **Standard Office Use**: 2-5 Mbps
-- **Video Conferencing**: 5-10 Mbps
-- **Heavy Collaboration**: 10+ Mbps
+### Network Security
+- **Firewall Friendly**: Uses standard HTTPS ports (80, 443)
+- **Proxy Compatible**: Works through corporate proxies
+- **No Admin Rights**: Runs with standard user permissions
 
 ## Troubleshooting
 
-### Common Issues and Solutions
+### Common Issues
 
-#### High DNS Resolution Times
-- **Cause**: Slow DNS servers, DNS filtering
-- **Solution**: Change DNS servers (8.8.8.8, 1.1.1.1), check DNS configuration
-- **Command**: `nslookup outlook.office365.com 8.8.8.8`
+#### DNS Resolution Failures
+- **Symptom**: DNS tests fail consistently
+- **Causes**: Corporate DNS restrictions, firewall blocking
+- **Solutions**: 
+  - Check DNS server configuration
+  - Verify M365 URLs are not blocked
+  - Test from different network location
 
-#### Port Connectivity Failures
-- **Cause**: Firewall blocking, proxy issues
-- **Solution**: Check firewall rules, configure proxy bypass for M365
-- **Command**: `Test-NetConnection outlook.office365.com -Port 443`
-
-#### HTTPS Response Timeouts
-- **Cause**: SSL/TLS issues, certificate problems
-- **Solution**: Update Windows, check certificate store, disable SSL inspection
-- **Command**: `curl -v https://outlook.office365.com`
+#### Port Connectivity Issues
+- **Symptom**: Port 443 connections fail
+- **Causes**: Firewall restrictions, proxy configuration
+- **Solutions**:
+  - Review firewall rules for M365 endpoints
+  - Configure proxy settings if required
+  - Check corporate network policies
 
 #### Authentication Failures
-- **Cause**: Missing modules, expired tokens, MFA requirements
-- **Solution**: Install required modules, re-authenticate, check MFA settings
-- **Command**: `Install-Module Microsoft.Graph.Authentication`
+- **Symptom**: M365 service authentication fails
+- **Causes**: Missing PowerShell modules, MFA requirements
+- **Solutions**:
+  - Install required PowerShell modules
+  - Use modern authentication methods
+  - Configure conditional access policies
 
-### Network Optimization Tips
+#### Upload Failures
+- **Symptom**: Results upload to CIAOPS fails
+- **Causes**: Network connectivity, proxy issues
+- **Solutions**:
+  - Check internet connectivity
+  - Verify proxy settings allow Azure Blob Storage
+  - Try upload from different network
 
-#### DNS Optimization
-- Use fast, reliable DNS servers (Cloudflare: 1.1.1.1, Google: 8.8.8.8)
-- Implement DNS caching on local network
-- Consider DNS over HTTPS (DoH) for security
+### Performance Optimization
 
-#### Routing Optimization
-- Use Microsoft 365 network connectivity principles
-- Implement local internet breakout for M365 traffic
-- Avoid unnecessary proxy/inspection for trusted M365 endpoints
+#### For Better Test Accuracy
+- Run tests during normal business hours
+- Test from primary work location/network
+- Avoid running during network maintenance windows
+- Close bandwidth-intensive applications
 
-#### Firewall Configuration
-- Whitelist M365 IP ranges and FQDNs
-- Allow direct routing for M365 traffic
-- Implement quality of service (QoS) for real-time applications
+#### For Faster Execution
+- Skip bandwidth testing for quick results
+- Disable authentication testing if not needed
+- Use console output format for speed
+- Run without detailed logging
 
-## Security Considerations
+## Script Architecture
 
-### Data Privacy
-- **No Credentials Stored**: Script does not store or log credentials
-- **Temporary Logging**: Detailed logs stored in temp directory only
-- **Network Testing Only**: Does not access user data or content
+### Core Functions
 
-### Authentication Safety
-- **Interactive Only**: Authentication requires user interaction
-- **Module Dependencies**: Uses official Microsoft PowerShell modules
-- **Token Handling**: Relies on secure token storage in PowerShell modules
+#### Network Testing Functions
+- `Test-DNSResolution`: DNS lookup timing
+- `Test-PortConnectivity`: TCP connection testing
+- `Test-HTTPSConnection`: HTTP response testing
+- `Test-HTTPSRequest`: Low-level HTTP request handling
 
-### Network Security
-- **Read-Only Testing**: Script performs only read operations
-- **Standard Protocols**: Uses standard HTTPS and DNS protocols
-- **No Data Exfiltration**: Does not send data outside normal M365 endpoints
+#### Authentication Functions
+- `Test-M365Authentication`: Check authentication status
+- `Connect-M365Services`: Interactive service connection
+- `Test-AuthenticatedEndpoint`: API access validation
+
+#### Utility Functions
+- `Get-PublicIPAddress`: External IP detection
+- `Format-LocalDateTime`: Localized date formatting
+- `Write-TestProgress`: Progress indication
+
+#### Output Functions
+- `New-HTMLReport`: Generate interactive HTML reports
+
+#### Upload Functions
+- `Upload-ToAzureBlob`: Secure Azure Blob Storage upload
+
+### Configuration
+
+#### Azure Upload Configuration
+```powershell
+$AzureUploadConfig = @{
+    SasUrl = "https://m365testresults.blob.core.windows.net/m365-metric-uploads?[SAS_TOKEN]"
+    ContainerName = "m365-metric-uploads"
+    StorageAccount = "m365testresults"
+}
+```
+
+#### Endpoint Configuration
+All M365 endpoints are configured in the `$M365Endpoints` hashtable with:
+- Primary and secondary endpoints
+- Port numbers
+- Protocol specifications
+- Service descriptions
 
 ## Best Practices
 
-### Testing Schedule
-- **Regular Testing**: Run weekly during business hours
-- **Baseline Establishment**: Create performance baselines for comparison
-- **Issue Tracking**: Document and track performance changes over time
+### For IT Administrators
+1. **Regular Testing**: Run weekly connectivity tests
+2. **Baseline Establishment**: Document normal performance metrics
+3. **Trend Monitoring**: Track performance changes over time
+4. **Documentation**: Maintain test results for troubleshooting
 
-### Result Analysis
-- **Trend Monitoring**: Look for patterns in performance degradation
-- **Comparative Analysis**: Compare results across different locations/times
-- **Threshold Alerting**: Set up monitoring for performance thresholds
+### For End Users
+1. **Test Before Issues**: Run tests when experiencing problems
+2. **Multiple Locations**: Test from different network locations
+3. **Time Variations**: Test at different times of day
+4. **Share Results**: Upload results to help improve global insights
 
-### Network Optimization
-- **Incremental Testing**: Test after each network change
-- **A/B Comparison**: Test before and after optimizations
-- **Documentation**: Maintain records of network changes and their impact
+### For Network Optimization
+1. **DNS Optimization**: Implement local DNS caching
+2. **Bandwidth Management**: Monitor and optimize bandwidth usage
+3. **Proxy Configuration**: Ensure optimal proxy settings
+4. **Firewall Rules**: Maintain current M365 endpoint allowlists
 
 ## Integration Options
 
-### Monitoring Systems
-- **SCOM Integration**: Import results into System Center Operations Manager
-- **Azure Monitor**: Send metrics to Azure Monitor workspace
-- **Third-party Tools**: Export to Nagios, SolarWinds, or other monitoring platforms
+### Automated Monitoring
+```powershell
+# Daily automated test with upload
+.\test-m365-connection-speed.ps1 -UploadResults -OutputFormat JSON -OutputPath "C:\Monitoring\m365-$(Get-Date -Format 'yyyy-MM-dd').json"
+```
 
-### Automation
-- **Scheduled Tasks**: Run automatically using Windows Task Scheduler
-- **PowerShell Workflows**: Integrate into larger automation workflows
-- **CI/CD Pipelines**: Include in deployment validation processes
+### PowerShell Script Integration
+```powershell
+# Programmatic usage
+$results = .\test-m365-connection-speed.ps1 -OutputFormat JSON
+$summary = $results.Summary
+if ($summary.AverageLatency -gt 200) {
+    # Trigger alert or remediation
+}
+```
 
-### Reporting
-- **Power BI**: Import CSV/JSON results for dashboard creation
-- **Excel Analysis**: Use CSV exports for detailed Excel analysis
-- **Custom Applications**: Consume JSON output in custom monitoring applications
+### Task Scheduler Integration
+- Schedule regular automated tests
+- Email results to IT team
+- Integrate with monitoring systems
 
-## Version Information
+## Version History & Updates
 
-- **Author**: CIAOPS
-- **Version**: 1.0
-- **Created**: July 2025
-- **PowerShell Version**: 5.1+
-- **Last Updated**: July 2025
+### Current Version: 1.0
+- **Release Date**: July 2025
+- **Features**: Complete M365 connectivity testing suite
+- **Security**: Azure Blob Storage integration
+- **Platforms**: PowerShell 5.1+ on Windows
 
-## Related Documentation
+### Planned Enhancements
+- PowerShell Core support for cross-platform testing
+- Additional M365 service endpoint coverage
+- Advanced analytics and AI-powered insights
+- Integration with Azure Monitor and Log Analytics
 
-- [Microsoft 365 Network Connectivity Principles](https://docs.microsoft.com/en-us/microsoft-365/enterprise/office-365-network-connectivity-principles)
-- [Microsoft 365 Network Connectivity Assessment](https://connectivity.office.com)
-- [Office 365 URLs and IP Address Ranges](https://docs.microsoft.com/en-us/microsoft-365/enterprise/urls-and-ip-address-ranges)
-- [Microsoft 365 Network Planning and Performance Tuning](https://docs.microsoft.com/en-us/microsoft-365/enterprise/network-planning-and-performance)
+## Support and Contact
 
-## Support and Feedback
+### CIAOPS Support
+- **Email**: support@ciaops.com
+- **Website**: https://www.ciaops.com
+- **Documentation**: https://github.com/directorcia/Office365/wiki
 
-For issues, suggestions, or contributions:
-- Review the troubleshooting section above
-- Check Microsoft 365 service health status
-- Verify network connectivity to Microsoft endpoints
-- Consult Microsoft 365 documentation for service-specific issues
+### Community Resources
+- **GitHub Repository**: https://github.com/directorcia/Office365
+- **Microsoft 365 Network Connectivity**: https://aka.ms/m365networkconnectivity
+- **Official Connectivity Test Tool**: https://connectivity.office.com
+
+## License and Disclaimer
+
+This script is provided as-is for testing and diagnostic purposes. While it follows Microsoft recommended practices for M365 connectivity testing, results should be interpreted in the context of your specific network environment and requirements.
+
+The script uploads anonymized data to help improve global M365 connectivity insights. All data is handled in accordance with privacy best practices and is not used for any commercial purposes beyond improving the service.
 
 ---
 
-*This documentation provides comprehensive guidance for using the Microsoft 365 Connection Speed Test Script effectively and safely in enterprise environments.*
+*Documentation last updated: July 21, 2025*
+*Script version: 1.0*
+*Author: CIAOPS*
