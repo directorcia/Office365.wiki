@@ -14,5 +14,6 @@
 * [o365-exo-fwd-chk.ps1](https://github.com/directorcia/Office365/wiki/Report-email-forwards) - Report email forwards in a tenant
 * [o365-update.ps1](https://github.com/directorcia/Office365/wiki/Update-all-Microsoft-Cloud-PowerShell-modules) - Update all Microsoft Cloud PowerShell modules
 * [email-header-report.ps1](https://github.com/directorcia/Office365/wiki/Email-Header-Report-Tool) - Email Header Reporting tool
+* [test-m365-connection-speed.ps1](https://github.com/directorcia/Office365/wiki/Microsoft-365-Connection-Speed-Test)
 
 
