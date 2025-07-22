@@ -1,6 +1,6 @@
 ## Overview
 
-The `test-m365-connection-speed.ps1` script is a comprehensive PowerShell tool designed to test network connectivity, performance, and authentication status for Microsoft 365 services. It provides detailed analysis of connection quality, latency, and bandwidth to help diagnose M365 connectivity issues.
+The `test-m365-connect-speed.ps1` script is a comprehensive PowerShell tool designed to test network connectivity, performance, and authentication status for Microsoft 365 services. It provides detailed analysis of connection quality, latency, and bandwidth to help diagnose M365 connectivity issues.
 
 ## Features
 
@@ -53,43 +53,43 @@ Install-Module MicrosoftTeams -Scope CurrentUser
 
 ### Basic Connection Test
 ```powershell
-.\test-m365-connection-speed.ps1
+.\test-m365-connect-speed.ps1
 ```
 Tests all M365 endpoints with default settings and generates an HTML report.
 
 ### Comprehensive Test with Bandwidth
 ```powershell
-.\test-m365-connection-speed.ps1 -IncludeBandwidthTest -TestDuration 30
+.\test-m365-connect-speed.ps1 -IncludeBandwidthTest -TestDuration 30
 ```
 Includes bandwidth testing for 30 seconds per endpoint.
 
 ### Authentication-Enhanced Testing
 ```powershell
-.\test-m365-connection-speed.ps1 -IncludeAuthentication
+.\test-m365-connect-speed.ps1 -IncludeAuthentication
 ```
 Prompts for M365 authentication and tests API access.
 
 ### Export to Specific Format
 ```powershell
-.\test-m365-connection-speed.ps1 -OutputFormat CSV -OutputPath "C:\Reports\m365-test.csv"
+.\test-m365-connect-speed.ps1 -OutputFormat CSV -OutputPath "C:\Reports\m365-test.csv"
 ```
 Exports results to CSV format at specified location.
 
 ### Upload Results to CIAOPS
 ```powershell
-.\test-m365-connection-speed.ps1 -UploadResults
+.\test-m365-connect-speed.ps1 -UploadResults
 ```
 Automatically uploads results to CIAOPS for analysis.
 
 ### View Upload Statistics
 ```powershell
-.\test-m365-connection-speed.ps1 -ShowUploadStats
+.\test-m365-connect-speed.ps1 -ShowUploadStats
 ```
 Displays current upload quota and usage statistics.
 
 ### Detailed Logging
 ```powershell
-.\test-m365-connection-speed.ps1 -DetailedLogging
+.\test-m365-connect-speed.ps1 -DetailedLogging
 ```
 Enables detailed transcript logging to file.
 
@@ -380,13 +380,13 @@ All M365 endpoints are configured in the `$M365Endpoints` hashtable with:
 ### Automated Monitoring
 ```powershell
 # Daily automated test with upload
-.\test-m365-connection-speed.ps1 -UploadResults -OutputFormat JSON -OutputPath "C:\Monitoring\m365-$(Get-Date -Format 'yyyy-MM-dd').json"
+.\test-m365-conne-speed.ps1 -UploadResults -OutputFormat JSON -OutputPath "C:\Monitoring\m365-$(Get-Date -Format 'yyyy-MM-dd').json"
 ```
 
 ### PowerShell Script Integration
 ```powershell
 # Programmatic usage
-$results = .\test-m365-connection-speed.ps1 -OutputFormat JSON
+$results = .\test-m365-connect-speed.ps1 -OutputFormat JSON
 $summary = $results.Summary
 if ($summary.AverageLatency -gt 200) {
     # Trigger alert or remediation
