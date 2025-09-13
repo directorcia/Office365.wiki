@@ -17,5 +17,6 @@
 * [o365-update.ps1](https://github.com/directorcia/Office365/wiki/Update-all-Microsoft-Cloud-PowerShell-modules) - Update all Microsoft Cloud PowerShell modules
 * [email-header-report.ps1](https://github.com/directorcia/Office365/wiki/Email-Header-Report-Tool) - Email Header Reporting tool
 * [test-m365-connection-speed.ps1](https://github.com/directorcia/Office365/wiki/Microsoft-365-Connection-Speed-Test) - Report latency to various M365 services
+* [win10-def-get.ps1](https://github.com/directorcia/Office365/wiki/Windows-Security-Audit-Script) - Windows security audit
 
 
