@@ -21,7 +21,7 @@
 * [m365-inactiveusers-get.ps1](https://github.com/directorcia/Office365/wiki/Microsoft-365-Inactive-Users-Check-Script) - Inactive users report
 * [find-name-conflict.ps1](https://github.com/directorcia/Office365/wiki/Find-Name-Conflict-%E2%80%90-Shared-Mailbox-Diagnostic-Tool) - Find name conflicts for Shared mailboxes
 ### ASD Scripts
-* [asd-remotedomains-get.ps1](https://github.com/directorcia/Office365/wiki/ASD-Remote-Domain-Configuration-Check)
+* [asd-remotedomains-get.ps1](https://github.com/directorcia/Office365/wiki/ASD-Remote-Domain-Configuration-Check) - Report Exchange Online Remote Domains configuration
 
 
 
