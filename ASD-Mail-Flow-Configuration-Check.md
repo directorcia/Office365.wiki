@@ -21,6 +21,7 @@ The `asd-mailflow-get.ps1` script validates Exchange Online mail flow configurat
 ## Requirements
 
 ### PowerShell Modules
+
 - **ExchangeOnlineManagement** - Microsoft's official Exchange Online module
 
 ```powershell
@@ -30,7 +31,7 @@ Install-Module -Name ExchangeOnlineManagement -Scope CurrentUser
 
 ### Required Permissions
 
-The script requires **read-only** access to Exchange Online organization configuration. One of the following roles is required:
+The script requires read-only access to Exchange Online organization configuration. One of the following roles is required:
 
 - Exchange Administrator
 - Global Administrator
@@ -49,20 +50,24 @@ The script requires **read-only** access to Exchange Online organization configu
 The script validates the following 13 settings:
 
 ### General Settings (2 checks)
+
 1. **PlusAddressingEnabled** - Plus addressing feature (user+tag@domain.com)
 2. **SendFromAliasesEnabled** - Sending from email aliases
 
 ### Security Settings (2 checks)
+
 3. **SmtpClientAuthenticationDisabled** - SMTP client authentication protocol
 4. **AllowLegacyTLSClients** - Legacy TLS (1.0/1.1) client support
 
 ### Reply All Storm Protection (4 checks)
+
 5. **ReplyAllStormProtectionEnabled** - Storm protection feature
 6. **ReplyAllStormProtectionMinimumRecipients** - Minimum recipient threshold (2500)
 7. **ReplyAllStormProtectionMinimumReplies** - Minimum reply-all threshold (10)
 8. **ReplyAllStormBlockDurationHours** - Block duration (6 hours)
 
 ### Message Recall Settings (5 checks)
+
 9. **MessageRecallEnabled** - Message recall feature
 10. **RecallReadMessagesEnabled** - Allow recalling read messages
 11. **MessageRecallAlertRecipientsEnabled** - Recipient alerts for recalls
@@ -138,7 +143,7 @@ Specify custom locations for all output files.
 
 ## Output Files
 
-All files are created in the **parent directory** by default (one level up from script location).
+All files are created in the parent directory by default (one level up from script location).
 
 ### HTML Report (Always Generated)
 
@@ -177,6 +182,7 @@ All files are created in the **parent directory** by default (one level up from 
 ### Default GitHub Baseline
 
 The script downloads the latest baseline from:
+
 ```
 https://raw.githubusercontent.com/directorcia/bp/main/ASD/Exchange-Online/Settings/mailflow.json
 ```
@@ -238,35 +244,52 @@ You can create custom baseline files for different environments:
 ## Execution Flow
 
 ### 1. Initialization Phase
+
 - Loads script parameters
 - Sets default file paths
 - Initializes logging (if enabled)
 - Displays script banner
 
 ### 2. Baseline Loading Phase
+
 - Downloads baseline from GitHub (or loads local file)
 - Validates JSON schema
 - Falls back to built-in defaults if download fails
 - Maps JSON properties to PowerShell requirements
 
 ### 3. Module & Connection Phase
+
 - Checks for ExchangeOnlineManagement module
 - Tests existing Exchange Online connection
 - Connects to Exchange Online if needed
 - Validates user permissions
 
 ### 4. Data Collection Phase
+
 - Retrieves `Get-OrganizationConfig` data
+- Retrieves `Get-TransportConfig` data (for Reply-All Storm Protection)
 - Extracts all 13 mail flow settings
 - Stores current values for comparison
 
+> **Important:** Reply-All Storm Protection settings are retrieved from `Get-TransportConfig`, not `Get-OrganizationConfig`. The property names use "Detection" rather than "Protection":
+> - `ReplyAllStormProtectionEnabled`
+> - `ReplyAllStormDetectionMinimumRecipients`
+> - `ReplyAllStormDetectionMinimumReplies`
+> - `ReplyAllStormBlockDurationHours`
+
 ### 5. Compliance Check Phase
+
 - Compares each setting against baseline
 - Evaluates boolean, integer, and string values
+- Handles null values appropriately:
+  - `null` boolean values treated as `false` (disabled)
+  - `null` numeric values treated as `0`
+  - Exception: `SmtpClientAuthenticationDisabled` null treated as `true`
 - Records PASS/FAIL status for each check
 - Logs results (if detailed logging enabled)
 
 ### 6. Reporting Phase
+
 - Calculates compliance percentage
 - Displays results in console (color-coded)
 - Generates HTML report
@@ -274,9 +297,40 @@ You can create custom baseline files for different environments:
 - Opens HTML report in browser
 
 ### 7. Cleanup Phase
+
 - Completes progress indicators
 - Writes final log entries
 - Returns results object
+
+## Technical Implementation Details
+
+### Configuration Sources
+
+The script retrieves settings from two different Exchange Online cmdlets:
+
+| Setting Category | Cmdlet | Notes |
+|-----------------|---------|-------|
+| General Settings | `Get-OrganizationConfig` | Plus addressing, aliases |
+| Security Settings | `Get-TransportConfig` | SMTP auth (uses OrganizationConfig for legacy TLS) |
+| Reply-All Storm Protection | `Get-TransportConfig` | **Critical:** Uses "Detection" in property names |
+| Message Recall | `Get-OrganizationConfig` | All message recall settings |
+
+### Null Value Handling
+
+Exchange Online may return `null` for settings that are not explicitly configured but have default behavior:
+
+```powershell
+# Boolean settings - null treated as False (disabled)
+$plusAddressingValue = if ($null -eq $orgConfig.PlusAddressingEnabled) { $false } else { $orgConfig.PlusAddressingEnabled }
+
+# Exception: SMTP Auth Disabled - null treated as True (auth is disabled by default)
+$smtpAuthDisabledValue = if ($null -eq $orgConfig.SmtpClientAuthenticationDisabled) { $true } else { $orgConfig.SmtpClientAuthenticationDisabled }
+
+# Numeric settings - null treated as 0
+$replyAllStormMinRecipientsValue = if ($null -eq $transportConfig.ReplyAllStormDetectionMinimumRecipients) { 0 } else { $transportConfig.ReplyAllStormDetectionMinimumRecipients }
+```
+
+This ensures accurate reporting instead of showing "Not set" when values have default behaviors.
 
 ## Console Output
 
@@ -304,6 +358,8 @@ Permission validation passed.
 
 Retrieving organization mail flow configuration...
 Organization configuration retrieved: Contoso Ltd
+Retrieving transport configuration...
+Transport configuration retrieved.
 
 Checking settings against ASD Blueprint requirements...
 
@@ -317,10 +373,16 @@ Checking settings against ASD Blueprint requirements...
     Required    : False
     Status      : PASS
 
-[✓] MessageRecallEnabled
-    Description : Enable message recall
+[✓] ReplyAllStormProtectionEnabled
+    Description : Enable reply all storm protection
     Current     : True
     Required    : True
+    Status      : PASS
+
+[✓] ReplyAllStormProtectionMinimumRecipients
+    Description : Minimum recipients to trigger protection
+    Current     : 2500
+    Required    : 2500
     Status      : PASS
 
 ========================================
@@ -457,6 +519,33 @@ Invoke-WebRequest -Uri "https://raw.githubusercontent.com/directorcia/bp/main/AS
 .\asd-mailflow-get.ps1 -BaselinePath ".\mailflow.json"
 ```
 
+### Settings Show "Not set" Instead of Actual Values
+
+**Issue:** Report shows "Not set" for configured settings
+
+**Cause:** Exchange Online returns `null` for settings with default values rather than explicit `false` or `0`.
+
+**Resolution:** Script now handles null values appropriately:
+- Boolean settings: `null` → `false`
+- Numeric settings: `null` → `0`
+- Exception: `SmtpClientAuthenticationDisabled` treats `null` → `true`
+
+This was fixed in version 1.0 to ensure accurate compliance reporting.
+
+### Reply-All Storm Protection Settings Not Detected
+
+**Issue:** Reply-All Storm Protection settings show as "Not set" even when configured
+
+**Cause:** These settings are in `Get-TransportConfig`, not `Get-OrganizationConfig`
+
+**Property Names:**
+- `ReplyAllStormProtectionEnabled` (in TransportConfig)
+- `ReplyAllStormDetectionMinimumRecipients` (note: "Detection" not "Protection")
+- `ReplyAllStormDetectionMinimumReplies` (note: "Detection" not "Protection")
+- `ReplyAllStormBlockDurationHours` (in TransportConfig)
+
+**Resolution:** Script now correctly retrieves these settings from `Get-TransportConfig` with the correct property names.
+
 ### Log File Not Created
 
 **Issue:** Detailed logging enabled but no log file
@@ -544,8 +633,8 @@ $customBaseline | Out-File ".\custom-baseline.json"
 
 ### Script Variables
 
-| Variable | Scope | Purpose |
-|----------|-------|---------|
+| Variable | Scope | Description |
+|----------|-------|-------------|
 | `$script:BaselinePath` | Script | Baseline file path or URL |
 | `$script:baselineLoaded` | Script | Baseline load success indicator |
 | `$script:HTMLPath` | Script | HTML report output path |
@@ -601,17 +690,19 @@ $customBaseline | Out-File ".\custom-baseline.json"
 
 - **Module Documentation:** https://docs.microsoft.com/en-us/powershell/exchange/exchange-online-powershell
 - **Get-OrganizationConfig:** https://docs.microsoft.com/en-us/powershell/module/exchange/get-organizationconfig
+- **Get-TransportConfig:** https://docs.microsoft.com/en-us/powershell/module/exchange/get-transportconfig
 - **Connect-ExchangeOnline:** https://docs.microsoft.com/en-us/powershell/module/exchange/connect-exchangeonline
 
 ## Version History
 
 | Version | Date | Changes |
 |---------|------|---------|
-| 1.0 | 2025-11-12 | Initial release with 13 compliance checks, HTML reporting, CSV export, and detailed logging |
+| 1.0 | 2025-11-12 | Initial release with 13 compliance checks, HTML reporting, CSV export, and detailed logging. Fixed null value handling and Reply-All Storm Protection detection. |
 
 ## Support
 
 For issues, questions, or contributions:
+
 - **GitHub Issues:** https://github.com/directorcia/office365/issues
 - **Wiki:** https://github.com/directorcia/office365/wiki
 - **Community:** Engage with the CIAOPS community
@@ -619,3 +710,9 @@ For issues, questions, or contributions:
 ## License
 
 This script is provided as-is for use in compliance checking and auditing of Exchange Online mail flow configurations against ASD Blueprint requirements.
+
+---
+
+**Last Updated:** November 12, 2025  
+**Script Version:** 1.0  
+**Author:** CIAOPS
