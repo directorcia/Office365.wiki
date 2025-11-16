@@ -21,7 +21,7 @@ $PSVersionTable.PSVersion
 1) Open PowerShell 7 as Administrator (Start Menu → search "PowerShell 7" → right‑click → Run as administrator).
 2) Run the script from the repo folder:
 ```powershell
-.\to365-update.ps1
+.\o365-update.ps1
 ```
 
 If you started in a non-admin session, the script prints a friendly message and a ready‑to‑copy elevation command. You can paste and run it to relaunch elevated:
@@ -60,24 +60,39 @@ Replace the path with your script’s full path if different.
 ## Common scenarios
 - Update everything, no prompts:
 ```powershell
-.\to365-update.ps1
+.\o365-update.ps1
 ```
 - Review actions interactively, preserve multiple versions:
 ```powershell
-.\to365-update.ps1 -Prompt -SkipVersionCleanup
+.\o365-update.ps1 -Prompt -SkipVersionCleanup
 ```
 - Only check versions, don’t change anything:
 ```powershell
-.\to365-update.ps1 -CheckOnly
+.\o365-update.ps1 -CheckOnly
 ```
 - Target just Graph + Exchange:
 ```powershell
-.\to365-update.ps1 -ModuleScope Graph,Exchange
+.\o365-update.ps1 -ModuleScope Graph,Exchange
 ```
 - Create a log file in a specific folder:
 ```powershell
-.\to365-update.ps1 -CreateLog -LogPath 'C:\Logs'
+.\o365-update.ps1 -CreateLog -LogPath 'C:\Logs'
 ```
+
+---
+
+## Module categories and included modules
+- **Graph**: `Microsoft.Graph`, `Microsoft.Graph.Authentication`
+- **Exchange**: `ExchangeOnlineManagement`
+- **Teams**: `MicrosoftTeams`
+- **SharePoint**: `PnP.PowerShell`, `Microsoft.Online.SharePoint.PowerShell`
+- **Azure**: `Az`
+- **PowerApps**: `Microsoft.PowerApps.PowerShell`, `Microsoft.PowerApps.Administration.PowerShell`
+- **Core**: `PowerShellGet`, `PackageManagement`
+- **Other**: `Microsoft.WinGet.Client`
+
+### Deprecated modules automatically removed
+- `AzureAD`, `AzureADPreview`, `MSOnline`, `AIPService`, `aadrm`, `SharePointPnPPowerShellOnline`, `WindowsAutoPilotIntune`, `O365CentralizedAddInDeployment`, `MSCommerce`
 
 ---
 
@@ -167,3 +182,16 @@ Get-Module -ListAvailable PowerShellGet,PackageManagement,Microsoft.Graph,Exchan
 - Script (source): https://github.com/directorcia/Office365/blob/master/o365-update.ps1
 - This page (wiki replacement): Update-all-Microsoft-Cloud-PowerShell-modules
 - PowerShell 7 install: https://learn.microsoft.com/powershell/scripting/install/installing-powershell
+
+---
+
+## Additional links (related tools and docs)
+- Home: https://github.com/directorcia/Office365/wiki
+- Connect to Microsoft Cloud Services: https://github.com/directorcia/Office365/wiki/Connect-to-Microsoft-Cloud-Services
+- Remove all current PowerShell sessions: https://github.com/directorcia/Office365/wiki/Remove-all-current-PowerShell-sessions
+- Microsoft 365 Connection Speed Test: https://github.com/directorcia/Office365/wiki/Microsoft-365-Connection-Speed-Test
+- Login audit: https://github.com/directorcia/Office365/wiki/Login-audit
+- Get tenant signins: https://github.com/directorcia/Office365/wiki/Get-tenant-signins
+- Email Header Report Tool: https://github.com/directorcia/Office365/wiki/Email-Header-Report-Tool
+- ASD OWA Mailbox Configuration Check: https://github.com/directorcia/Office365/wiki/ASD-OWA-Mailbox-Configuration-Check
+- ASD Remote Domain Configuration Check: https://github.com/directorcia/Office365/wiki/ASD-Remote-Domain-Configuration-Check
