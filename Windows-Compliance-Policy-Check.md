@@ -12,7 +12,7 @@ This script automates the verification process for Windows device compliance pol
 
 - **Author**: CIAOPS
 - **Version**: 1.0
-- **Last Updated**: November 18, 2025
+- **Last Updated**: November 19, 2025
 - **Repository**: https://github.com/directorcia/office365
 
 ## Prerequisites
@@ -140,9 +140,22 @@ Users can provide their own baseline JSON file by specifying the `-BaselinePath`
 **`Connect-MSGraph`**
 - Establishes connection to Microsoft Graph API
 - Checks for existing active connection before attempting new connection
+- **NEW**: Automatic fallback to device code authentication if localhost binding fails
+- **NEW**: Opens browser automatically to device login page when needed
+- **NEW**: Enhanced error messages with troubleshooting solutions
 - Requests `DeviceManagementConfiguration.Read.All` scope
 - Displays connected tenant ID for verification
 - Returns: Boolean (true if connected, false on failure)
+
+**Authentication Flow**:
+1. Check if already connected (reuse existing session)
+2. Attempt interactive browser authentication
+3. If localhost binding fails (HttpListenerException):
+   - Automatically switch to device code authentication
+   - Open browser to https://microsoft.com/devicelogin
+   - Display device code in console
+   - Wait for user to complete authentication
+4. Provide helpful error messages if all methods fail
 
 **`Test-GraphPermissions`**
 - Validates that the authenticated user has sufficient permissions
@@ -259,6 +272,8 @@ Users can provide their own baseline JSON file by specifying the `-BaselinePath`
 ├── Import required module
 ├── Check existing Graph connection
 ├── Connect to Microsoft Graph (if needed)
+│   ├── Try interactive browser authentication
+│   └── Fallback to device code if localhost binding fails
 ├── Request DeviceManagementConfiguration.Read.All scope
 └── Validate permissions with test query
 ```
@@ -558,19 +573,22 @@ The script handles the following mutually exclusive settings per Microsoft Graph
 
 ### Connection Errors
 ```
-Failed to connect to Microsoft Graph: Authentication failed
+Failed to connect to Microsoft Graph: InteractiveBrowserCredential authentication failed
 ```
+
 **Resolution**:
-- Verify credentials
-- Check network connectivity
-- Ensure user has appropriate permissions
-- Try disconnecting and reconnecting: `Disconnect-MgGraph; Connect-MgGraph`
+- Script now automatically falls back to device code authentication
+- Browser opens automatically to https://microsoft.com/devicelogin
+- Copy the displayed device code and paste in browser
+- Alternative: Run PowerShell as Administrator
+- Alternative: Run `netsh http add iplisten 127.0.0.1` as Admin
 
 ### Permission Errors
 ```
 Permission validation failed: Insufficient privileges
 Required permission: DeviceManagementConfiguration.Read.All
 ```
+
 **Resolution**:
 - Request admin to grant DeviceManagementConfiguration.Read.All permission
 - Alternative: Request Global Reader role assignment
@@ -580,6 +598,7 @@ Required permission: DeviceManagementConfiguration.Read.All
 ```
 Failed to load/parse baseline JSON: The remote server returned an error: (404) Not Found
 ```
+
 **Resolution**:
 - Verify baseline URL is accessible
 - Check internet connectivity
@@ -591,16 +610,24 @@ Failed to load/parse baseline JSON: The remote server returned an error: (404) N
 Failed to load Microsoft.Graph.Authentication module
 Install with: Install-Module Microsoft.Graph -Scope CurrentUser
 ```
+
 **Resolution**:
 - Install module: `Install-Module Microsoft.Graph -Scope CurrentUser`
 - Restart PowerShell session
 - Verify module installation: `Get-Module Microsoft.Graph.* -ListAvailable`
+
+### Device Code Authentication Issues
+If device code is not displaying:
+- Update Microsoft.Graph module: `Update-Module Microsoft.Graph -Force`
+- Manually connect first: `Connect-MgGraph -Scopes "DeviceManagementConfiguration.Read.All" -UseDeviceAuthentication`
+- Check module version: `Get-Module Microsoft.Graph.Authentication -ListAvailable`
 
 ## Security Considerations
 
 ### Authentication
 - Uses delegated authentication via Microsoft Graph
 - Requires interactive sign-in for consent
+- **NEW**: Supports device code authentication for restricted environments
 - Credentials are never stored by the script
 - Leverages Microsoft Identity Platform security
 
@@ -679,6 +706,20 @@ Install with: Install-Module Microsoft.Graph -Scope CurrentUser
 3. Verify `-PolicyName` parameter spelling
 4. Remove `-PolicyName` parameter to check all policies
 
+### Issue: Localhost Binding Error (NEW)
+**Symptoms**: `HttpListenerException occurred while listening on http://localhost`
+
+**Automatic Handling**:
+- Script automatically detects this error
+- Switches to device code authentication
+- Opens browser to device login page
+- Displays device code in console
+
+**Manual Solutions**:
+1. Run PowerShell as Administrator (easiest)
+2. Run: `netsh http add iplisten 127.0.0.1` (as Admin)
+3. Pre-connect: `Connect-MgGraph -Scopes "DeviceManagementConfiguration.Read.All" -UseDeviceAuthentication`
+
 ## Integration & Automation
 
 ### Scheduled Execution
@@ -744,7 +785,7 @@ Send-MailMessage @mailParams
 
 ## Changelog
 
-### Version 1.0 (November 18, 2025)
+### Version 1.0 (November 19, 2025)
 - Initial release
 - Core compliance checking functionality
 - HTML and CSV report generation
@@ -753,11 +794,15 @@ Send-MailMessage @mailParams
 - Detailed logging capability
 - Error handling and validation
 - Responsive HTML report design
+- **NEW**: Automatic device code authentication fallback for localhost binding issues
+- **NEW**: Browser auto-launch for device code authentication
+- **NEW**: Enhanced error messages with troubleshooting guidance
+- **NEW**: Improved authentication reliability across different environments
 
 ## Support & Contributing
 
 ### Reporting Issues
-- GitHub Issues: https://github.com/directorcia/office365/issues
+- **GitHub Issues**: https://github.com/directorcia/office365/issues
 - Include script version, PowerShell version, and error messages
 - Attach log file (if detailed logging was enabled)
 
@@ -768,8 +813,8 @@ Send-MailMessage @mailParams
 - Follow existing code style and documentation standards
 
 ### Community
-- GitHub Repository: https://github.com/directorcia/office365
-- Wiki Documentation: https://github.com/directorcia/office365/wiki
+- **GitHub Repository**: https://github.com/directorcia/office365
+- **Wiki Documentation**: https://github.com/directorcia/office365/wiki
 
 ## License
 
