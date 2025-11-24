@@ -25,5 +25,6 @@
 * [asd-mailflow-get.ps1](https://github.com/directorcia/Office365/wiki/ASD-Mail-Flow-Configuration-Check) - Report Exchange Online mail flow configuration
 * [asd-owamail-get.ps1](https://github.com/directorcia/Office365/wiki/ASD-OWA-Mailbox-Configuration-Check) - Exchange Online OWA (Outlook on the Web) mailbox policy settings
 * [asd-wincomp-get.ps1](https://github.com/directorcia/Office365/wiki/Windows-Compliance-Policy-Check) - Windows Compliance policy settings
+* [ASD-isocomp-get.ps1](https://github.com/directorcia/Office365/wiki/ASD-iOS-Compliance-Policy-Check) - iOS Compliance policy settings
 
 
