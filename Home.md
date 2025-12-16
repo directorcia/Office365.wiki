@@ -5,7 +5,6 @@
 * [r.ps1](https://github.com/directorcia/Office365/wiki/Remove-all-current-PowerShell-sessions) - remove all currently loaded PowerShell sessions.
 * [o365-connect-aad.ps1](https://github.com/directorcia/Office365/blob/master/O365-connect-aad.ps1) - Connect to Azure AD.
 * [o365-connect-pnp.ps1](https://github.com/directorcia/Office365/wiki/SharePoint-Online-PnP-Connection-Script) - Connect to SharePoint via PnP PowerShell.
-
 * [o365-addin-deploy.ps1](https://github.com/directorcia/Office365/wiki/Deploy-popular-Outlook-addins-centrally) - Deploy popular Outlook addins centrally.
 * [graph-devices-get.ps1](https://github.com/directorcia/Office365/wiki/Report-tenant-devices) - Report devices in tenant
 * [graph-diraudit-get.ps1](https://github.com/directorcia/Office365/wiki/Report-directory-activity-in-a-tenant) Report directory events in a tenant
@@ -21,6 +20,8 @@
 * [m365-inactiveusers-get.ps1](https://github.com/directorcia/Office365/wiki/Microsoft-365-Inactive-Users-Check-Script) - Inactive users report
 * [find-name-conflict.ps1](https://github.com/directorcia/Office365/wiki/Find-Name-Conflict-%E2%80%90-Shared-Mailbox-Diagnostic-Tool) - Find name conflicts for Shared mailboxes
 * [enable-location-services.ps1](https://github.com/directorcia/Office365/wiki/Enable-Windows-Location-Services) - Enable Windows Location services on PC
+#### M365 services connection scripts
+* [o365-connect-spo.ps1](https://github.com/directorcia/Office365/wiki/SharePoint-Online-Connection-Script) - Connect to SharePoint Online
 ### ASD Scripts
 * [asd-remotedomains-get.ps1](https://github.com/directorcia/Office365/wiki/ASD-Remote-Domain-Configuration-Check) - Report Exchange Online Remote Domains configuration
 * [asd-mailflow-get.ps1](https://github.com/directorcia/Office365/wiki/ASD-Mail-Flow-Configuration-Check) - Report Exchange Online mail flow configuration
