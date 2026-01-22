@@ -29,5 +29,7 @@
 * [asd-wincomp-get.ps1](https://github.com/directorcia/Office365/wiki/Windows-Compliance-Policy-Check) - Windows Compliance policy settings
 * [asd-isocomp-get.ps1](https://github.com/directorcia/Office365/wiki/ASD-iOS-Compliance-Policy-Check) - iOS Compliance policy settings
 * [asd-ca-get.ps1](https://github.com/directorcia/Office365/wiki/ASD-Conditional-Access-Policy-Evaluation-Script) - Conditional Access policy settings
+### Analysis scripts
+*[o365-secure-score-extract.ps1](https://github.com/directorcia/Office365/wiki/Extract-Microsoft-365-Secure-Score-information) - Extract all security information into a JSON file
 
 
