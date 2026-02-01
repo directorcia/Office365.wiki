@@ -25,8 +25,8 @@
    - Custom logic may be included to handle specific reporting requirements.
 
 5. **Output Generation**
-   - Processed data is exported to one or more output formats, such as CSV, TXT, or JSON files, using `Export-Csv`, `Out-File`, or similar cmdlets.
-   - Output files are saved to specified locations, and the script may display a summary of results or the location of output files.
+   - Processed data is exported exclusively in JSON format, typically using `ConvertTo-Json` and `Out-File` or similar cmdlets.
+   - Output files are saved to specified locations, and the script may display a summary of results or the location of the JSON output file.
 
 6. **Cleanup and Disconnect**
    - The script disconnects from Exchange Online and performs any necessary cleanup, such as removing temporary files or closing sessions.
@@ -36,7 +36,7 @@
 
 - `Connect-ExchangeOnline`: Authenticates and connects to Exchange Online.
 - `Get-Mailbox`, `Get-MessageTrace`, `Get-MailboxStatistics`: Extracts mailbox and message data.
-- `Export-Csv`, `Out-File`: Exports results to files.
+- `ConvertTo-Json`, `Out-File`: Converts results to JSON and exports to files.
 - Error handling and logging functions for robust execution.
 
 ## Parameters and Customization
@@ -52,14 +52,14 @@
 ## Usage Example
 
 ```powershell
-# Run the script to extract mailbox statistics for the past 30 days
-./exo-extract.ps1 -StartDate "2026-01-01" -EndDate "2026-01-31" -OutputFile "mailbox_stats.csv"
+# Run the script to extract mailbox statistics for the past 30 days and output as JSON
+./exo-extract.ps1 -StartDate "2026-01-01" -EndDate "2026-01-31" -OutputFile "mailbox_stats.json"
 ```
 
 ## Best Practices
 
 - Ensure you have the necessary permissions to access Exchange Online data.
-- Run the script in a secure environment and protect output files containing sensitive information.
+- Run the script in a secure environment and protect JSON output files containing sensitive information.
 - Review and customize filters to avoid extracting excessive or irrelevant data.
 
 ## Troubleshooting
@@ -71,7 +71,7 @@
 ## References
 
 - [Exchange Online PowerShell documentation](https://learn.microsoft.com/en-us/powershell/exchange/exchange-online-powershell-v2)
-- [Export-Csv documentation](https://learn.microsoft.com/en-us/powershell/module/microsoft.powershell.utility/export-csv)
+- [ConvertTo-Json documentation](https://learn.microsoft.com/en-us/powershell/module/microsoft.powershell.utility/convertto-json)
 
 ---
 
