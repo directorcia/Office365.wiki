@@ -33,6 +33,6 @@
 * [o365-secure-score-extract.ps1](https://github.com/directorcia/Office365/wiki/Extract-Microsoft-365-Secure-Score-information) - Extract all security information into a JSON file
 * [exo-extract.ps1](https://github.com/directorcia/Office365/wiki/Extract-Exchange-Online-information) - Extract Exchange Online information into a JSON file
 ### Intune scripts
-* [intune-policy-get.ps1](https://github.com/directorcia/Office365/wiki/Return-the-name-of-all-policies-configured-in-Endpoint-Manager-(Intune-and-Endpoint) - Return the name of all policies configured in EndPoint Manager (Intune and Endpoint)
+* [intune-policy-get.ps1](https://github.com/directorcia/Office365/wiki/Return-the-name-of-all-policies-configured-in-Endpoint-Manager-(Intune-and-Endpoint)) - Return the name of all policies configured in EndPoint Manager (Intune and Endpoint)
 
 
