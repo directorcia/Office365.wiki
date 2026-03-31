@@ -20,6 +20,8 @@
 * [m365-inactiveusers-get.ps1](https://github.com/directorcia/Office365/wiki/Microsoft-365-Inactive-Users-Check-Script) - Inactive users report
 * [find-name-conflict.ps1](https://github.com/directorcia/Office365/wiki/Find-Name-Conflict-%E2%80%90-Shared-Mailbox-Diagnostic-Tool) - Find name conflicts for Shared mailboxes
 * [enable-location-services.ps1](https://github.com/directorcia/Office365/wiki/Enable-Windows-Location-Services) - Enable Windows Location services on PC
+### Entra ID
+* [graph-globaladmins-get.ps1](https://github.com/directorcia/Office365/wiki/Report-Global-Admins) - Get list of Global Admins
 #### M365 services connection scripts
 * [o365-connect-spo.ps1](https://github.com/directorcia/Office365/wiki/SharePoint-Online-Connection-Script) - Connect to SharePoint Online
 ### ASD Scripts
