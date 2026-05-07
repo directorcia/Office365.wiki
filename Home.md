@@ -1,10 +1,7 @@
 ### [How to set up your PowerShell Environment](https://github.com/directorcia/Office365/wiki/Set-up-your-PowerShell-Environment)
 
 ### Scripts
-* [c.ps1](https://github.com/directorcia/Office365/wiki/Connect-to-Microsoft-Cloud-Services) - Connect to the Microsoft Cloud services
 * [r.ps1](https://github.com/directorcia/Office365/wiki/Remove-all-current-PowerShell-sessions) - remove all currently loaded PowerShell sessions.
-* [o365-connect-aad.ps1](https://github.com/directorcia/Office365/blob/master/O365-connect-aad.ps1) - Connect to Azure AD.
-* [o365-connect-pnp.ps1](https://github.com/directorcia/Office365/wiki/SharePoint-Online-PnP-Connection-Script) - Connect to SharePoint via PnP PowerShell.
 * [o365-addin-deploy.ps1](https://github.com/directorcia/Office365/wiki/Deploy-popular-Outlook-addins-centrally) - Deploy popular Outlook addins centrally.
 * [graph-devices-get.ps1](https://github.com/directorcia/Office365/wiki/Report-tenant-devices) - Report devices in tenant
 * [graph-diraudit-get.ps1](https://github.com/directorcia/Office365/wiki/Report-directory-activity-in-a-tenant) Report directory events in a tenant
@@ -22,6 +19,9 @@
 * [enable-location-services.ps1](https://github.com/directorcia/Office365/wiki/Enable-Windows-Location-Services) - Enable Windows Location services on PC
 ### Connection
 * [o365-connect-exo-cert.ps1](https://github.com/directorcia/Office365/wiki/Connect-to-Exchange-Online-with-Certificates) - Connect to Exchange Online using Certificates
+* [c.ps1](https://github.com/directorcia/Office365/wiki/Connect-to-Microsoft-Cloud-Services) - Connect to the Microsoft Cloud services
+* [o365-connect-aad.ps1](https://github.com/directorcia/Office365/blob/master/O365-connect-aad.ps1) - Connect to Azure AD.
+* [o365-connect-pnp.ps1](https://github.com/directorcia/Office365/wiki/SharePoint-Online-PnP-Connection-Script) - Connect to SharePoint via PnP PowerShell.
 ### Entra ID
 * [graph-globaladmins-get.ps1](https://github.com/directorcia/Office365/wiki/Report-Global-Admins) - Get list of Global Admins
 #### M365 services connection scripts
