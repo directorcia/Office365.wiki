@@ -21,11 +21,11 @@
 * [o365-connect-exo-cert.ps1](https://github.com/directorcia/Office365/wiki/Connect-to-Exchange-Online-with-Certificates) - Connect to Exchange Online using Certificates
 * [c.ps1](https://github.com/directorcia/Office365/wiki/Connect-to-Microsoft-Cloud-Services) - Connect to the Microsoft Cloud services
 * [o365-connect-aad.ps1](https://github.com/directorcia/Office365/blob/master/O365-connect-aad.ps1) - Connect to Azure AD.
-* [o365-connect-pnp.ps1](https://github.com/directorcia/Office365/wiki/SharePoint-Online-PnP-Connection-Script) - Connect to SharePoint via PnP PowerShell.
+* [o365-connect-pnp.ps1](https://github.com/directorcia/Office365/wiki/SharePoint-Online-PnP-Connection-Script) - Connect to SharePoint via PnP  PowerShell.
+* [o365-connect-spo.ps1](https://github.com/directorcia/Office365/wiki/SharePoint-Online-Connection-Script) - Connect to SharePoint Online
+
 ### Entra ID
 * [graph-globaladmins-get.ps1](https://github.com/directorcia/Office365/wiki/Report-Global-Admins) - Get list of Global Admins
-#### M365 services connection scripts
-* [o365-connect-spo.ps1](https://github.com/directorcia/Office365/wiki/SharePoint-Online-Connection-Script) - Connect to SharePoint Online
 ### ASD Scripts
 * [asd-remotedomains-get.ps1](https://github.com/directorcia/Office365/wiki/ASD-Remote-Domain-Configuration-Check) - Report Exchange Online Remote Domains configuration
 * [asd-mailflow-get.ps1](https://github.com/directorcia/Office365/wiki/ASD-Mail-Flow-Configuration-Check) - Report Exchange Online mail flow configuration
