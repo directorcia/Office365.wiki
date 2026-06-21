@@ -19,7 +19,7 @@
 * [enable-location-services.ps1](https://github.com/directorcia/Office365/wiki/Enable-Windows-Location-Services) - Enable Windows Location services on PC
 ### Connection
 * [o365-connect-exo-cert.ps1](https://github.com/directorcia/Office365/wiki/Connect-to-Exchange-Online-with-Certificates) - Connect to Exchange Online using Certificates
-* [0365-connect-pnp-cert.ps1](https://github.com/directorcia/Office365/wiki/Connect-to-SharePoint-Online-with-Certificates) - Connect to SharePoint Online using certificates
+* [o365-connect-pnp-cert.ps1](https://github.com/directorcia/Office365/wiki/Connect-to-SharePoint-Online-with-Certificates) - Connect to SharePoint Online using certificates
 * [c.ps1](https://github.com/directorcia/Office365/wiki/Connect-to-Microsoft-Cloud-Services) - Connect to the Microsoft Cloud services
 * [o365-connect-aad.ps1](https://github.com/directorcia/Office365/blob/master/O365-connect-aad.ps1) - Connect to Azure AD.
 * [o365-connect-pnp.ps1](https://github.com/directorcia/Office365/wiki/SharePoint-Online-PnP-Connection-Script) - Connect to SharePoint via PnP  PowerShell.
