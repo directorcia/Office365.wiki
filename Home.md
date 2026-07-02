@@ -39,7 +39,7 @@
 ### Analysis scripts
 * [o365-secure-score-extract.ps1](https://github.com/directorcia/Office365/wiki/Extract-Microsoft-365-Secure-Score-information) - Extract all security information into a JSON file
 * [exo-extract.ps1](https://github.com/directorcia/Office365/wiki/Extract-Exchange-Online-information) - Extract Exchange Online information into a JSON file
-* [m365-ai-ready-export.ps1](https://github.com/directorcia/Office365/wiki/Microsoft-365-AI-Readiness-Export-%E2%80%90-Execution-and-Operations-Guide - M365 AI Readiness export 
+* [m365-ai-ready-export.ps1](https://github.com/directorcia/Office365/wiki/Microsoft-365-AI-Readiness-Export-%E2%80%90-Execution-and-Operations-Guide) - M365 AI Readiness export 
 ### Intune scripts
 * [intune-policy-get.ps1](https://github.com/directorcia/Office365/wiki/Return-the-name-of-all-policies-configured-in-Endpoint-Manager-(Intune-and-Endpoint)) - Return the name of all policies configured in Endpoint Manager (Intune and Endpoint)
 ### SharePoint
