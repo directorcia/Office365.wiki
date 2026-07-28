@@ -29,6 +29,7 @@
 
 ### Entra ID
 * [eid-resetapp-set.ps1](https://github.com/directorcia/Office365/wiki/Entra-ID-application-for-reset-operations) - Reset application
+* [eid-resetapp-set-direct.ps1](https://github.com/directorcia/Office365/wiki/Entra-ID-application-provisioning-and-user-re%E2%80%90enablement) - Use app to re-enable a user account
 * [graph-globaladmins-get.ps1](https://github.com/directorcia/Office365/wiki/Report-Global-Admins) - Get list of Global Admins
 ### ASD Scripts
 * [asd-remotedomains-get.ps1](https://github.com/directorcia/Office365/wiki/ASD-Remote-Domain-Configuration-Check) - Report Exchange Online Remote Domains configuration
