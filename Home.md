@@ -28,6 +28,7 @@
 * [o365-connect-spo.ps1](https://github.com/directorcia/Office365/wiki/SharePoint-Online-Connection-Script) - Connect to SharePoint Online
 
 ### Entra ID
+* [eid-resetapp-set.ps1](https://github.com/directorcia/Office365/wiki/Entra-ID-application-for-reset-operations) - Reset application
 * [graph-globaladmins-get.ps1](https://github.com/directorcia/Office365/wiki/Report-Global-Admins) - Get list of Global Admins
 ### ASD Scripts
 * [asd-remotedomains-get.ps1](https://github.com/directorcia/Office365/wiki/ASD-Remote-Domain-Configuration-Check) - Report Exchange Online Remote Domains configuration
