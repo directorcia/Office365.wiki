@@ -4,7 +4,7 @@
 
 This document replaces and expands the earlier wiki guidance for the module updater script in this repository.
 
-It reflects the current behavior of [o365-update.ps1](o365-update.ps1) as of April 2026, including:
+It reflects the current behavior of [o365-update.ps1](o365-update.ps1) as of September 2026 (v2.15), including:
 
 - PowerShell 7 only support
 - friendly elevation handling
@@ -13,6 +13,7 @@ It reflects the current behavior of [o365-update.ps1](o365-update.ps1) as of Apr
 - progress-aware installs for large modules
 - core module conflict handling
 - latest-only version maintenance and cleanup
+- **new:** an optional forced, comprehensive cleanup mode for stubborn old module versions
 
 ---
 
@@ -26,6 +27,7 @@ The script can:
 - update existing modules
 - remove deprecated legacy modules
 - remove older duplicate versions so only the latest version remains
+- force a comprehensive removal of every old version of every installed module, even ones that normally resist cleanup
 - check connectivity and prerequisites before processing
 - optionally log its work to a transcript file
 
@@ -88,6 +90,7 @@ The script also checks for and removes older or deprecated modules such as:
 | `-LogPath` | Sets the target folder for logs |
 | `-SkipDeprecatedCleanup` | Skips removal of deprecated modules |
 | `-SkipVersionCleanup` | Preserves old versions instead of removing them |
+| `-ForceVersionCleanup` | **New.** Forces a comprehensive, unconditional cleanup of every old version of every installed module (not just those in `-ModuleScope`), overriding `-SkipVersionCleanup` and skipping `-Prompt` confirmations. See [Forced comprehensive cleanup](#forced-comprehensive-cleanup) below. |
 | `-CheckOnly` | Reports versions without making changes |
 | `-CheckSessions` | Checks session conflicts and exits |
 | `-TerminateConflicts` | Intended for automatic termination of conflicting sessions |
@@ -135,6 +138,14 @@ The script also checks for and removes older or deprecated modules such as:
 .\o365-update.ps1 -SkipVersionCleanup
 ```
 
+### Force a full cleanup of every old module version
+
+```powershell
+.\o365-update.ps1 -ForceVersionCleanup
+```
+
+Use this when routine cleanup has left old versions behind (see [Forced comprehensive cleanup](#forced-comprehensive-cleanup)).
+
 ---
 
 ## Execution flow in detail
@@ -177,7 +188,7 @@ The script prints a run summary showing:
 - mode
 - scope
 - repository
-- cleanup settings
+- cleanup settings (including whether forced cleanup is enabled)
 - timeout and parallel settings
 
 ### 6. Prerequisite validation
@@ -237,15 +248,30 @@ That means when duplicate versions are detected, the script now:
 
 This behavior helps reduce ambiguity and avoid the version conflicts that can happen when multiple module versions remain installed.
 
-If `-SkipVersionCleanup` is supplied, this cleanup is intentionally bypassed.
+If `-SkipVersionCleanup` is supplied, this cleanup is intentionally bypassed. If `-ForceVersionCleanup` is supplied, this standard cleanup is superseded by the more thorough forced pass described below.
 
-### 13. Final summary and recommendations
+### 13. Forced comprehensive cleanup (optional)
+
+If `-ForceVersionCleanup` is supplied, a dedicated cleanup pass runs after the normal update loop finishes (regardless of whether individual module updates succeeded or failed). This pass is unconditional:
+
+- it scans **every installed module**, not just the ones selected by `-ModuleScope`
+- it overrides `-SkipVersionCleanup` — you'll get a cleanup even if you also passed that switch
+- it does not ask for confirmation, even under `-Prompt`
+- it looks for old versions in two places: modules registered through PowerShellGet (`Get-InstalledModule`) **and** modules only visible on `PSModulePath` (`Get-Module -ListAvailable`) that were never registered with PowerShellGet — for example, copies installed by another tool or extracted manually
+- before removing a version, it unloads that specific version from the current session (`Remove-Module -Force`) so `Uninstall-Module` isn't blocked by "module is in use"
+- if `Uninstall-Module` still can't remove a version, it falls back to deleting the module's version folder directly from disk
+- it will never touch modules bundled inside `$PSHOME\Modules` (the PowerShell 7 built-in modules), even during the filesystem fallback
+
+Use this switch when you've noticed older module versions persisting across normal runs — most commonly because a version was loaded in the session, installed outside PowerShellGet, or previously skipped.
+
+### 14. Final summary and recommendations
 
 At the end of the run, the script prints:
 
 - completion status
 - end time
 - general recommendations such as restarting PowerShell and verifying installed modules
+- confirmation of which cleanup mode ran (standard cleanup, forced cleanup, or skipped)
 
 ---
 
@@ -286,8 +312,21 @@ Older versions may still persist temporarily if:
 - Windows has locked files in use
 - the module is a protected core dependency
 - `-SkipVersionCleanup` was used
+- the module was installed outside PowerShellGet and the standard cleanup pass never registered it as a duplicate
 
-In those cases, a restart of PowerShell 7 as Administrator is usually enough to allow a clean follow-up run.
+In those cases, a restart of PowerShell 7 as Administrator is usually enough to allow a clean follow-up run. Alternatively, run the script with `-ForceVersionCleanup`, which handles most of these situations directly without requiring a restart first.
+
+### Forced cleanup vs. standard cleanup
+
+| | Standard cleanup (default) | Forced cleanup (`-ForceVersionCleanup`) |
+|---|---|---|
+| Scope | Modules in the current `-ModuleScope` | Every installed module |
+| Respects `-SkipVersionCleanup` | Yes | No — always runs |
+| Requires confirmation with `-Prompt` | Yes, when triggered interactively | No |
+| Detects PSModulePath-only duplicates (not registered with PowerShellGet) | No | Yes |
+| Unloads module from session before removing | No | Yes |
+| Filesystem fallback if `Uninstall-Module` fails | No | Yes |
+| Touches PS7 bundled modules under `$PSHOME\Modules` | No | No |
 
 ---
 
@@ -332,11 +371,17 @@ Start PowerShell 7 with Run as administrator and rerun the script.
 
 ### A module says it is already in use
 
-This usually means the current session or another PowerShell process has loaded the module. Close other PowerShell windows, reopen an elevated PowerShell 7 session, and run the script again.
+This usually means the current session or another PowerShell process has loaded the module. Close other PowerShell windows, reopen an elevated PowerShell 7 session, and run the script again. If the problem persists, try `-ForceVersionCleanup`, which unloads the specific old version from the session before attempting removal.
 
 ### Multiple versions are still shown after cleanup
 
-If this happens, it usually means one of the installed copies was locked during removal. Restart PowerShell and rerun the updater.
+If this happens, it usually means one of the installed copies was locked during removal, or it was installed outside PowerShellGet and the standard cleanup pass didn't recognize it as a duplicate. Run:
+
+```powershell
+.\o365-update.ps1 -ForceVersionCleanup
+```
+
+This performs a full scan (including non-PowerShellGet installs) and applies a filesystem fallback for versions that can't be removed the normal way. If it still can't remove a version, restart PowerShell and rerun.
 
 ### Installs are very slow
 
@@ -359,7 +404,7 @@ Get-Module -ListAvailable PowerShellGet,PackageManagement,Microsoft.Graph,Micros
     Sort-Object Name, Version -Descending
 ```
 
-If you want only the highest version for each module, the list should show a single current entry per module after cleanup completes successfully.
+If you want only the highest version for each module, the list should show a single current entry per module after cleanup completes successfully. If duplicates still appear, re-run with `-ForceVersionCleanup`.
 
 ---
 
@@ -367,7 +412,8 @@ If you want only the highest version for each module, the list should show a sin
 
 - The script uses `AllUsers` scope for module installation and removal.
 - Logging is optional and controlled by the transcript switch.
-- Cleanup behavior is centralized through helper functions that remove old module versions.
+- Cleanup behavior is centralized through helper functions that remove old module versions: `Remove-OldModuleVersions` (single module) and `Remove-AllOldModuleVersions` (all modules), both of which accept a `-Force` switch used internally by `-ForceVersionCleanup`.
+- The forced-removal path is implemented in a dedicated `Remove-ModuleVersionForced` helper that unloads the module from the session, attempts `Uninstall-Module`, and falls back to a direct filesystem delete — while explicitly refusing to remove anything under `$PSHOME\Modules`.
 - Module-specific installation parameters are adjusted automatically because some modules do not accept every standard parameter.
 - The script prioritizes safe execution and clear user messaging over silent failure.
 
@@ -399,3 +445,11 @@ For most administrators, the recommended run pattern is:
 ```
 
 Run it from an elevated PowerShell 7 session and allow version cleanup so the environment stays clean and predictable.
+
+If old versions have accumulated or previous cleanups have left stragglers behind, run:
+
+```powershell
+.\o365-update.ps1 -ForceVersionCleanup
+```
+
+for a thorough, one-time sweep across every installed module.
