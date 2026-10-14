@@ -19,6 +19,7 @@
 * [enable-location-services.ps1](https://github.com/directorcia/Office365/wiki/Enable-Windows-Location-Services) - Enable Windows Location services on PC
 ### Connection
 * [o365-connect-exo-cert.ps1](https://github.com/directorcia/Office365/wiki/Connect-to-Exchange-Online-with-Certificates) - Connect to Exchange Online using Certificates
+* [o365-connect-exo-cert-linux.ps1](https://github.com/directorcia/Office365/wiki/Exchange-Online-certificate-authentication-on-Linux)
 * [o365-connect-pnp-cert.ps1](https://github.com/directorcia/Office365/wiki/Connect-to-SharePoint-Online-with-Certificates) - Connect to SharePoint Online using certificates
 * [o365-connect-spo-cert.ps1](https://github.com/directorcia/Office365/wiki/Certificate-based-authentication-for-SharePoint-Online) - Connect to SharePoint Online administration using certificates
 * [o365-connect-tms-cert.ps1](https://github.com/directorcia/Office365/wiki/Certificate-based-connection-for-Teams) - Connect to Teams using certificates
