@@ -23,7 +23,7 @@
 * [o365-connect-pnp-cert.ps1](https://github.com/directorcia/Office365/wiki/Connect-to-SharePoint-Online-with-Certificates) - Connect to SharePoint Online using certificates
 * [o365-connect-pnp-cert-linux.ps1](https://github.com/directorcia/Office365/wiki/SharePoint-Online-certificate-authentication-on-Linux) - Connect to SharePoint Online using certificates on a Linux machine
 * [o365-connect-spo-cert.ps1](https://github.com/directorcia/Office365/wiki/Certificate-based-authentication-for-SharePoint-Online) - Connect to SharePoint Online administration using certificates
-* [o365-connect-spo-cert-linux.ps1](SharePoint Online Certificate Connection on Linux) - Connect to SharePoint Online administration using certificates on a Linux machine
+* [o365-connect-spo-cert-linux.ps1](https://github.com/directorcia/Office365/wiki/SharePoint-Online-Certificate-Connection-on-Linux) - Connect to SharePoint Online administration using certificates on a Linux machine
 * [o365-connect-tms-cert.ps1](https://github.com/directorcia/Office365/wiki/Certificate-based-connection-for-Teams) - Connect to Teams using certificates
 * [o365-connect-tms-cert-linux.ps1](https://github.com/directorcia/Office365/wiki/Microsoft-Teams-Certificate-Authentication-on-Linux) - Connect to Teams using certificates on a Linux machine
 * [c.ps1](https://github.com/directorcia/Office365/wiki/Connect-to-Microsoft-Cloud-Services) - Connect to the Microsoft Cloud services
