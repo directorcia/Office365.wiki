@@ -24,6 +24,7 @@
 * [o365-connect-pnp-cert-linux.ps1](https://github.com/directorcia/Office365/wiki/SharePoint-Online-certificate-authentication-on-Linux) - Connect to SharePoint Online using certificates on a Linux machine
 * [o365-connect-spo-cert.ps1](https://github.com/directorcia/Office365/wiki/Certificate-based-authentication-for-SharePoint-Online) - Connect to SharePoint Online administration using certificates
 * [o365-connect-tms-cert.ps1](https://github.com/directorcia/Office365/wiki/Certificate-based-connection-for-Teams) - Connect to Teams using certificates
+* [o365-connect-tms-cert-linux.ps1](https://github.com/directorcia/Office365/wiki/Microsoft-Teams-Certificate-Authentication-on-Linux) - Connect to Teams using certificates on a Linux machine
 * [c.ps1](https://github.com/directorcia/Office365/wiki/Connect-to-Microsoft-Cloud-Services) - Connect to the Microsoft Cloud services
 * [o365-connect-aad.ps1](https://github.com/directorcia/Office365/blob/master/O365-connect-aad.ps1) - Connect to Azure AD.
 * [o365-connect-pnp.ps1](https://github.com/directorcia/Office365/wiki/SharePoint-Online-PnP-Connection-Script) - Connect to SharePoint via PnP  PowerShell.
