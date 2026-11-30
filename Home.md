@@ -50,5 +50,7 @@
 * [intune-policy-get.ps1](https://github.com/directorcia/Office365/wiki/Return-the-name-of-all-policies-configured-in-Endpoint-Manager-(Intune-and-Endpoint)) - Return the name of all policies configured in Endpoint Manager (Intune and Endpoint)
 ### SharePoint
 * [spo-doclib-reset.ps1](https://github.com/directorcia/Office365/wiki/Resets-the-permissions-on-every-item-in-a-SharePoint-document-library) - Reset permissions in a SharePoint document library to all be inherit
+### AI
+* [ai-apps-report.ps1](https://github.com/directorcia/Office365/wiki/Windows-AI-Application-Inventory) - Windows device AI Application inventory
 
 
