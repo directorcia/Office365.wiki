@@ -52,6 +52,6 @@
 * [spo-doclib-reset.ps1](https://github.com/directorcia/Office365/wiki/Resets-the-permissions-on-every-item-in-a-SharePoint-document-library) - Reset permissions in a SharePoint document library to all be inherit
 ### AI
 * [ai-apps-report.ps1](https://github.com/directorcia/Office365/wiki/Windows-AI-Application-Inventory) - Windows device AI Application inventory
-*[ai-shadow-report.ps1](https://github.com/directorcia/Office365/wiki/Shadow-AI-and-Cloud-Discovery-Report) - Shadow AI report
+* [ai-shadow-report.ps1](https://github.com/directorcia/Office365/wiki/Shadow-AI-and-Cloud-Discovery-Report) - Shadow AI report
 
 
