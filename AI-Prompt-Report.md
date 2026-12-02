@@ -1,6 +1,6 @@
 # AI Prompt Report
 
-`ai-prompt-report.ps1` (version 1.3.0) is a read-only report of prompts people typed into Microsoft 365 Copilot. It lists Copilot-licensed users and downloads their prompts from the Microsoft Graph AI Interaction History API.
+`ai-prompt-report.ps1` (version 1.4.0) is a read-only report of prompts people typed into Microsoft 365 Copilot. It lists Copilot-licensed users and downloads their prompts from the Microsoft Graph AI Interaction History API.
 
 The full guide, including the parameter table and an annotated console transcript, is in the repository:
 
@@ -24,7 +24,7 @@ The script writes an HTML dashboard, a JSON file, a prompts-only CSV, and a prom
 
 ## Requirements
 
-- PowerShell 7 is recommended. Windows PowerShell 5.1 runs the same work one user at a time. **5.1 has not been tested** with version 1.3.0, and `-ThrottleLimit` is ignored there.
+- PowerShell 7 is recommended. Windows PowerShell 5.1 runs the same work one user at a time. **5.1 has not been tested** with version 1.4.0, and `-ThrottleLimit` is ignored there.
 - `Microsoft.Graph.Authentication`
 
 ```powershell
@@ -44,11 +44,51 @@ Limits to know about:
 
 ## Setup
 
-Prompt text needs an app registration.
+Prompt text needs an app registration. Version 1.4.0 can find one you already have before it offers to create one.
+
+### Find an app you already have
+
+`-DiscoverApp` is read-only. It never changes the tenant. It is also offered automatically, before the ACTION NEEDED notice, when you run interactively without `-ClientId` or a certificate. Answer `n` to skip it. It is not offered with `-Confirm:$false` or when input is redirected.
+
+```powershell
+.\ai-prompt-report.ps1 -DiscoverApp -CertificateSearchPath 'Default'
+.\ai-prompt-report.ps1 -DiscoverApp -TenantId 'contoso.onmicrosoft.com' -CertificateSearchPath 'D:\certs','.\secmon'
+```
+
+It signs in with `Application.Read.All` only (or reuses a session that already has it), lists certificates on this computer, and matches them to the tenant's app registrations by thumbprint. `Default` searches `~/.local/share` and the current folder for `.pfx`, `.cer` and `.pem` files. On Windows it also looks in `Cert:\CurrentUser\My` and `Cert:\LocalMachine\My`. A password-protected `.pfx` is not opened during the scan. It is matched through a public `.cer` or `.pem` of the same name, or a file named with the 40-character thumbprint. The password is asked once, masked, only after you pick an app that needs that file.
+
+| Result | Meaning | Next step |
+| --- | --- | --- |
+| **A** | An app has every role and a certificate you hold. | The script offers to run the report as that app now, and prints the command for next time. |
+| **B** | Apps that use a certificate you hold are missing some roles. | Add the roles with `-GrantMissingPermissions`, or in Entra. Privileged apps are ranked last and flagged. |
+| **C** | Apps have every role, but none of their certificates is on this computer. | Bring the existing certificate here, or add a new one with `-AddCertificateToApp`. |
+| **D** | Nothing is usable. | `-CreateApp`, below. |
+
+B and C can both be reported. An explicit `-DiscoverApp` stops after the scan unless you accept a result-A app, in which case the report continues as that app.
+
+### Modify an existing app
+
+These two modes change the tenant. They are separate from discovery. Each needs `-AppId`, supports `-WhatIf` (no sign-in and no change), and asks you to type `YES`. **Neither has been run live. Only mocks and `-WhatIf` have been exercised.** The Windows certificate-store path used by discovery is also untested.
+
+Add the missing roles (outcome B). Only missing roles are added. Nothing is removed. Add `-IncludePurviewAudit` to include the audit roles.
+
+```powershell
+.\ai-prompt-report.ps1 -GrantMissingPermissions -AppId '<application (client) id>' -TenantId 'contoso.onmicrosoft.com' -WhatIf
+.\ai-prompt-report.ps1 -GrantMissingPermissions -AppId '<application (client) id>' -TenantId 'contoso.onmicrosoft.com'
+```
+
+Append a new certificate (outcome C). Existing certificates and secrets stay. You type the new `.pfx` password twice, masked.
+
+```powershell
+.\ai-prompt-report.ps1 -AddCertificateToApp -AppId '<application (client) id>' -TenantId 'contoso.onmicrosoft.com' -WhatIf
+.\ai-prompt-report.ps1 -AddCertificateToApp -AppId '<application (client) id>' -TenantId 'contoso.onmicrosoft.com'
+```
+
+Wait 1 to 5 minutes, then run the report or `-DiscoverApp` again to confirm the change is visible.
 
 ### Option A: let the script create the app
 
-**`-CreateApp` has not been run against a live tenant.** Only `-WhatIf` has been tested.
+**`-CreateApp` has not been run against a live tenant.** Only `-WhatIf` has been tested. The duplicate-certificate check now treats a `customKeyIdentifier` that is already a hex thumbprint the same way as a base64 key id.
 
 ```powershell
 .\ai-prompt-report.ps1 -CreateApp -WhatIf
@@ -109,10 +149,10 @@ Default names are timestamped beside the script: `.html`, `.json`, `-prompts.csv
 
 ## Troubleshooting
 
-- **ACTION NEEDED** means this sign-in cannot read prompt text. Delegated access is not supported. Grant `AiEnterpriseInteraction.Read.All` to the app, or run `-CreateApp`.
+- **ACTION NEEDED** means this sign-in cannot read prompt text. Delegated access is not supported. On an interactive run the script offers `-DiscoverApp` first. Otherwise grant `AiEnterpriseInteraction.Read.All`, or run `-CreateApp`.
 - A **403 that says the user has no Copilot licence** (or HTTP 404 or 412 for no mailbox) skips that user. It does not abort the run, including when the first user is the one without a licence. A 403 that is not a licence or mailbox error is a missing permission.
 - **HTTP 429** is retried. Lower `-ThrottleLimit` if retries dominate. Do not go above 30.
 - **No prompts** in a completed run usually means the window, the licence, or retention. Try `-Days 30`. Agent transcripts will not appear.
 - **PowerShell 5.1** is serial and untested for this version. Use PowerShell 7.
 
-`-CreateApp` is untested live. Use `-WhatIf` first, and type `YES` only when the printed plan is what you want.
+`-CreateApp`, `-GrantMissingPermissions` and `-AddCertificateToApp` are untested live (mock-tested, and `-WhatIf` only). The Windows certificate-store scan and PowerShell 5.1 are untested. Use `-WhatIf` first, and type `YES` only when the printed plan is what you want.
