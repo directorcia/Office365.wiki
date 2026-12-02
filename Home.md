@@ -53,5 +53,6 @@
 ### AI
 * [ai-apps-report.ps1](https://github.com/directorcia/Office365/wiki/Windows-AI-Application-Inventory) - Windows device AI Application inventory
 * [ai-shadow-report.ps1](https://github.com/directorcia/Office365/wiki/Shadow-AI-and-Cloud-Discovery-Report) - Shadow AI report
+* [ai-prompt-report.ps1](https://github.com/directorcia/Office365/wiki/AI-Prompt-Report) - Microsoft 365 Copilot and AI prompt report
 
 
