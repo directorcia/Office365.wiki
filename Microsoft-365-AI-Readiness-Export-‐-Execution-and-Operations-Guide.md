@@ -1,60 +1,111 @@
-This guide documents how `m365-ai-ready-export.ps1` executes, what each phase does, how permissions are handled, and how to run and operationalize it reliably.
+# Microsoft 365 AI Readiness Export ‐ Execution and Operations Guide
 
-## 1. What This Script Does
+This guide documents how `m365-ai-ready-export.ps1` (version 1.4) executes, what each collector reads, how sign-in and permissions work, and how to run it without changing the tenant.
 
-`m365-ai-ready-export.ps1` is a read-only assessment script that:
+## 1. What this script does
 
-- Connects to Microsoft Graph and optional Microsoft 365 service endpoints.
-- Collects tenant posture signals for AI/Copilot readiness.
-- Computes readiness flags, scores, and recommendations.
-- Writes one consolidated JSON report file.
+`AI-Ready/m365-ai-ready-export.ps1` is a read-only assessment script. It:
+
+- Connects to Microsoft Graph and, when the modules are available, to Exchange Online, Purview, Teams, and SharePoint PnP.
+- Collects tenant configuration and aggregate usage signals used to talk about AI and Copilot readiness.
+- Writes readiness flags, a score, and discussion prompts.
+- Writes one JSON file on the machine that ran the script. It does not upload that file.
+
+It does not read email bodies, file contents, or chat messages.
 
 Read-only guarantee:
 
-- The script uses `Get-*`, `Connect-*`, and `Disconnect-*` patterns.
-- It does not apply tenant configuration changes.
-- It writes only to a local JSON output file.
+- Data collection uses Graph HTTP GET, plus read cmdlets (`Get-EXOMailbox`, `Get-Label`, `Get-LabelPolicy`, `Get-AutoSensitivityLabelPolicy`, `Get-DlpCompliancePolicy`, `Get-RetentionCompliancePolicy`, `Get-PnPTenant`, `Get-PnPTenantSite`, `Get-CsTeamsMeetingPolicy`).
+- The script does not call `Set-`, `New-`, `Remove-`, `Add-`, `Enable-`, or `Disable-` cmdlets against Microsoft 365.
+- It does not grant consent and does not create or update directory objects.
+- The report file is written only after PowerShell's `ShouldProcess` check. `-WhatIf` does not write it.
 
-## 2. Inputs and Runtime Parameters
+The score is a discussion aid. `OverallReadiness` is `strong` (75 or above), `moderate` (50 to 74), `foundational` (below 50), or `unknown`. `TopRisks` and `QuickWins` are observations to discuss with the customer. They are not a judgement of earlier recommendations.
 
-The script accepts these parameters:
+## 2. Inputs and runtime parameters
 
-- `-TenantId` (optional): Tenant GUID or tenant domain context for auth/connector calls.
-- `-OutputPath` (optional): Output JSON path. Default is timestamped file in current folder.
-- `-GraphClientId` (optional): App client ID used for device-code auth. Default is Microsoft first-party client ID.
-- `-GraphScopes` (optional): Explicit delegated Graph scopes (for custom app registrations).
-- `-IncludeSampling` (switch): Enables sampling mode for heavy collectors.
-- `-IncludeDetailedData` (switch): Reserved toggle stored in metadata.
-- `-SampleSize` (int, default 200): Max sampled items when sampling is enabled.
+### 2.1 Sign-in
+
+- `-TenantId` (optional string): Tenant ID or domain. Required for certificate sign-in.
+- `-GraphClientId` (optional string): App registration client ID. Default is the Microsoft public client `04b07795-8ddb-461a-bbee-02f9e1bf7b46`.
+- `-ClientId`: Alias of `-GraphClientId`. Use this for the customer's own app registration.
+- `-GraphScopes` (optional string array): Replaces the delegated scope list. Omit it. A custom app then requests only the read permissions in section 4.
+- `-RequestRequiredGraphScopesUpFront` (switch): Asks for that read list before collection. On the default public client the script still falls back to `.default`.
+- `-GraphCertificateThumbprint` (optional string): Certificate in `CurrentUser\My` or `LocalMachine\My` for app-only Graph.
+- `-GraphCertificatePath` (optional string): PFX path for app-only Graph.
+- `-GraphCertificatePasswordEnvironmentVariable` (optional string): Name of the environment variable that holds the PFX password. Not the password itself.
+- `-NonInteractive` (switch): No browser, clipboard, prompt, or device code.
+- `-Headless` (switch): Same as `-NonInteractive`.
+- `-ForceInteractiveTeamsPnPLogin` (switch): Forces a new Teams sign-in instead of reusing a session.
+
+### 2.2 Output and collection switches
+
+- `-OutputPath` (optional string): JSON path. Default is `.\AIReadiness_yyyyMMdd_HHmmss.json` in the current directory.
+- `-IncludeSampling` (switch): Limits the SharePoint and OneDrive site list to `-SampleSize`. Off by default. Without it, every site from `Get-PnPTenantSite -IncludeOneDriveSites` is listed, including OneDrive personal sites. "Sampled site summaries" is not the default.
+- `-SampleSize` (int, default 200, range 1 to 5000): Cap used only with `-IncludeSampling`.
+- `-IncludeDiagnostics` (switch): Keeps `CollectorTimings` in the JSON.
+- `-IncludeDetailedData` (switch): Includes full Secure Score control profiles and a longer score history (10 instead of 5).
+- `-FailOnCollectorError` (switch): Exit code 3 when the run finished but at least one collector failed. Without it, that run still exits 0.
+- `-CoreOnly` (switch): Runs the 12 core collectors and skips the 8 advanced collectors.
+- `-IncludeCollector` (string array): Runs only the named collectors. Validated against the real section names.
+- `-ExcludeCollector` (string array): Skips the named collectors. Validated against the same names. `-ExcludeCollector` and `-CoreOnly` win over `-IncludeCollector`.
+- `-Anonymize` (switch): In the written JSON, hashes `Metadata.ExecutingAdmin` and SharePoint or OneDrive site URLs. Also hashes email addresses and those URLs inside other strings, such as errors.
+- `-SiteCountsOnly` (switch): Omits per-site rows from the written JSON and keeps aggregate counts.
+- `-WhatIf`: Shows the output path and does not write the file. Collection still runs.
+- `-Confirm`: Prompts before the file is written.
+
+### 2.3 Optional workload certificates
+
+Each workload can use its own app id, organization, thumbprint, PFX path, and password-variable name. In headless mode, an omitted app id falls back to the Graph client id, and an omitted certificate falls back to the Graph certificate.
+
+- Exchange: `-ExchangeAppId`, `-ExchangeOrganization`, `-ExchangeCertificateThumbprint`, `-ExchangeCertificatePath`, `-ExchangeCertificatePasswordEnvironmentVariable`
+- Purview: `-IppsAppId`, `-IppsOrganization`, `-IppsCertificateThumbprint`, `-IppsCertificatePath`, `-IppsCertificatePasswordEnvironmentVariable`
+- Teams: `-TeamsAppId`, `-TeamsOrganization`, `-TeamsCertificateThumbprint`, `-TeamsCertificatePath`, `-TeamsCertificatePasswordEnvironmentVariable`
+- PnP: `-PnPClientId`, `-PnPCertificateThumbprint`, `-PnPCertificatePath`, `-PnPCertificatePasswordEnvironmentVariable`
+
+`-PnPClientId` falls back to the environment variables `ENTRAID_APP_ID`, `ENTRAID_CLIENT_ID`, and `PNP_CLIENT_ID`.
+
+### 2.4 Internal parameters
+
+Do not pass these yourself. The parent process starts a child PowerShell process with them so PnP.PowerShell is not loaded into the parent.
+
+- `-SharePointCollectionChild`
+- `-SharePointAdminUrl`
+
+### 2.5 Collector names accepted by `-IncludeCollector` and `-ExcludeCollector`
+
+Core: `Metadata`, `Licensing`, `Identity`, `ConditionalAccess`, `DataGovernance`, `SharePointOneDrive`, `Exchange`, `Teams`, `SearchIndex`, `Apps`, `SecureScore`, `AdoptionSignals`.
+
+Advanced: `IdentityAccessAdvanced`, `DataProtectionAdvanced`, `SharePointExposureAdvanced`, `TeamsAdvanced`, `SearchSemanticAdvanced`, `EndpointAppAdvanced`, `AdoptionAdvanced`, `AppGovernanceAdvanced`.
+
+Skipped collectors are written into the JSON with `Status` `skipped` and a reason, and repeated on `Metadata.SkippedCollectors` and `Metadata.CollectorSelection`. Summary sections still run.
 
 ## 3. Prerequisites
 
-## 3.1 PowerShell
+### 3.1 PowerShell
 
-- PowerShell 7+ recommended.
+PowerShell 7.0 or later.
 
-## 3.2 Modules (optional but recommended)
+### 3.2 Modules
 
-- Microsoft.Graph (for context detection and compatibility).
-- PnP.PowerShell (SharePoint/OneDrive tenant and site metadata).
-- ExchangeOnlineManagement (Exchange and Purview compliance session data).
-- MicrosoftTeams (Teams policy metadata).
+Optional. Missing modules produce `not collected` sections, not a failed run.
 
-The script still runs partially if optional modules are missing.
+- Microsoft Graph PowerShell, only to reuse an existing `Connect-MgGraph` session.
+- PnP.PowerShell, for SharePoint tenant settings and the site list. Loaded in the child process only.
+- ExchangeOnlineManagement, for mailboxes and the Purview compliance session.
+- MicrosoftTeams, for the Teams meeting policy.
 
-## 3.3 Identity and Roles
+### 3.3 Identity
 
-Use an account that can read tenant-level configuration and usage reports. The exact permission model depends on whether you use:
+Use an account, or an app registration, that can read the configuration in section 4. The script does not elevate that account and does not grant missing permissions.
 
-- Default Microsoft client ID with `.default` scope.
-- Custom app registration with explicit delegated scopes.
+## 4. Permission model
 
-## 4. Permission Model (Important)
+### 4.1 Read permissions for a customer app
 
-The script validates required Graph delegated scopes against what was actually granted to the token/session.
+Delegated sign-in with `-ClientId` (any client id other than `04b07795-8ddb-461a-bbee-02f9e1bf7b46`) requests only:
 
-Current required baseline scopes:
-
+- `AuditLog.Read.All`
 - `DeviceManagementManagedDevices.Read.All`
 - `Directory.Read.All`
 - `ExternalConnection.Read.All`
@@ -63,296 +114,310 @@ Current required baseline scopes:
 - `Organization.Read.All`
 - `Policy.Read.All`
 - `Reports.Read.All`
+- `SecurityEvents.Read.All`
 
-How missing permissions are handled:
+Scopes are sent as `https://graph.microsoft.com/<permission>`. `-GraphScopes` overrides this list. A warning is printed if that override contains a write-style permission (`ReadWrite`, `FullControl`, or `Mail.Send`).
 
-- Missing scopes are recorded in `Metadata.MissingGraphPermissions`.
+`Directory.Read.All` also satisfies the narrower checks for `Organization.Read.All`, `Group.Read.All`, `User.Read.All`, `GroupMember.Read.All`, and `Application.Read.All`. A `*.ReadWrite.All` grant satisfies the matching `*.Read.All` check. That lets an older token still be recognised. It is not a request for write access.
+
+### 4.2 Graph calls the ten permissions do not cover
+
+These were left out of the requested list on purpose. A 403 stays `not collected` or `partial`. Do not treat that as a script failure.
+
+| Graph call | Permission the API documents | Where it is used |
+| --- | --- | --- |
+| `GET /v1.0/admin/sharepoint/settings` | `SharePointTenantSettings.Read.All` | Fallback only, when PnP did not return a sharing level. It does not return site URLs. |
+| `GET /v1.0/roleManagement/directory/roleEligibilitySchedules` | `RoleEligibilitySchedule.Read.Directory`, or `RoleManagement.Read.Directory` / `RoleManagement.Read.All` | `IdentityAccessAdvanced` PIM eligibility. `Directory.Read.All` is not in this API's permission set. |
+| `GET /v1.0/roleManagement/directory/roleAssignmentSchedules` | `RoleAssignmentSchedule.Read.Directory`, or `RoleManagement.Read.Directory` / `RoleManagement.Read.All` | `IdentityAccessAdvanced` active PIM schedules. |
+
+`GET /v1.0/roleManagement/directory/roleAssignments` is covered by `Directory.Read.All`.
+
+Exchange, Purview, Teams meeting policy, and PnP site inventory are not Graph calls. The ten permissions do not authorize them. Each needs its own session or certificate. Those cmdlets are still reads.
+
+### 4.3 Default public client
+
+With no `-ClientId`, device-code sign-in uses client `04b07795-8ddb-461a-bbee-02f9e1bf7b46` and scope `https://graph.microsoft.com/.default`.
+
+That client cannot request a tenant-specific scope list (AADSTS65002). `.default` returns whatever delegated permissions the Azure CLI public client already has in the tenant. If write permissions were consented earlier, they are in the token. The script still only sends GET requests. For a review that requires a read-only token, use `-ClientId` and grant only the ten permissions.
+
+### 4.4 App-only certificate
+
+Certificate sign-in is the client-credentials flow. That flow can only request `https://graph.microsoft.com/.default`. The access token then contains every *application* permission already granted to the app. Grant only the ten read permissions, as application permissions, and do not also grant write application permissions.
+
+`-TenantId` is required. The public client cannot use a certificate.
+
+### 4.5 How missing permissions are handled
+
+- Missing scopes are listed on `Metadata.MissingGraphPermissions`.
 - Collection continues.
-- Affected sections return `Status` or fields as `not collected` with reason text.
+- Affected fields are `not collected` with a reason. They are not stored as zero.
+- Consent is checked with GET calls. If consent is missing, the script prints an admin-consent URL and does not create the grant.
 
-Consent behavior:
+### 4.6 Customer app setup
 
-- The script checks consent state and reports if admin action is needed.
-- It does not grant consent itself (read-only design).
+Delegated (a person signs in):
 
-## 5. Authentication and Connection Flow
+1. Entra admin center, **App registrations**, **New registration**. Accounts in this directory only. No redirect URI.
+2. Copy the application (client) ID and the directory (tenant) ID.
+3. **Authentication**: set **Allow public client flows** to **Yes**.
+4. **API permissions**, Microsoft Graph, **delegated**: add the ten permissions in section 4.1. Do not add write permissions.
+5. **Grant admin consent**.
+6. Run `pwsh -File .\AI-Ready\m365-ai-ready-export.ps1 -ClientId '<application-id>' -TenantId '<tenant-id>'`.
 
-Execution uses a phased startup:
+App-only (certificate, no signed-in user):
 
-1. Connection checks.
-2. Graph auth/token logic.
-3. Optional service connections.
-4. Scope validation.
-5. Data collection.
-6. Summary/scoring.
-7. JSON output.
-8. Disconnect/cleanup.
+1. Same app registration. Leave public client flows **off**.
+2. Upload the certificate under **Certificates & secrets**.
+3. **API permissions**, Microsoft Graph, **application**: the same ten permissions. Grant admin consent. Do not add write application permissions.
+4. Run with `-ClientId`, `-TenantId`, and `-GraphCertificateThumbprint` or `-GraphCertificatePath`. For a PFX, put the password in an environment variable and pass that variable's name to `-GraphCertificatePasswordEnvironmentVariable`.
 
-### 5.1 Graph token acquisition
+## 5. Authentication flow
 
-- Uses device-code OAuth flow.
-- Opens browser to verification URL.
-- Polls token endpoint until success/expiry.
-- Caches token and expiration in script scope.
-- Reuses valid cached token when allowed.
+1. Connection checks for optional modules.
+2. Graph token.
+3. Optional Exchange, Purview, and Teams connections. SharePoint PnP runs in a child process later.
+4. Scope validation against the ten read permissions.
+5. Collectors.
+6. Summary sections.
+7. JSON file.
+8. Disconnect local sessions.
 
-### 5.2 Graph scope behavior and default client caveat
+Graph token paths:
 
-If using default Microsoft client ID:
+- **DeviceCode.** Default, or a custom app without a certificate. Custom apps request the ten delegated permissions. The public client requests `.default`.
+- **AppOnlyCertificate.** `-GraphCertificateThumbprint` or `-GraphCertificatePath`. Scope is `.default`.
+- **ExistingSession.** An existing `Connect-MgGraph` session is reused when it is app-only, when the script is non-interactive, or when its token is still valid and the script is not requesting `.default`.
 
-- The script uses `https://graph.microsoft.com/.default`.
-- Returned permissions depend on what is already consented in your tenant.
-- If required scopes are not pre-consented, they appear as missing.
+`-NonInteractive` and `-Headless` will not start device code. They need a certificate or an existing session.
 
-If using custom app registration:
+## 6. What each collector gathers
 
-- Provide explicit delegated scopes via `-GraphScopes`.
-- Admin consent can be granted for that custom app.
-- This path is best for deterministic scope coverage.
+Skipped collectors are not called. Their JSON section is `Status: skipped`.
 
-### 5.3 Optional service connectors
+### 6.1 Core collectors
 
-The script attempts best-effort connection to:
+| Section | What it stores | Calls |
+| --- | --- | --- |
+| `Metadata` | Tenant name, tenant ID, default domain, country, script version, time, executing admin, permissions, auth mode, user counts | `GET /v1.0/organization`. `GET /v1.0/users` (`id`, `userPrincipalName`, `userType`, `accountEnabled`, `assignedPlans`, `mail`). Counts are stored, not user rows. |
+| `Licensing` | SKUs, Copilot SKU presence, enabled members with Exchange, SharePoint, Teams, and Office plans | `GET /v1.0/subscribedSkus`. Cached `GET /v1.0/users`. |
+| `Identity` | MFA registration and capability, passwordless, phishing-resistant coverage for enabled members, guests, stale sign-ins (90 days), activated admin role counts, security defaults | `GET /v1.0/reports/authenticationMethods/userRegistrationDetails`. `GET /v1.0/reports/authenticationMethods/usersRegisteredByFeature`. `GET /v1.0/directoryRoles`. `GET /v1.0/directoryRoles/{id}/members`. `GET /v1.0/users` with `signInActivity`. `GET /v1.0/policies/identitySecurityDefaultsEnforcementPolicy`. |
+| `ConditionalAccess` | Policy counts and flags for MFA, legacy-auth block heuristic, compliant device, sign-in risk, and exclusions. User exception lists are not stored. | `GET /v1.0/identity/conditionalAccess/policies` |
+| `DataGovernance` | Label counts, and DLP and retention policy summaries (name, enabled, mode, state, workloads) | `GET /v1.0/informationProtection/policy/labels`. Purview: `Get-Label`, `Get-LabelPolicy`, `Get-AutoSensitivityLabelPolicy`, `Get-DlpCompliancePolicy`, `Get-RetentionCompliancePolicy`. |
+| `SharePointOneDrive` | Tenant sharing, default link type, restricted search, and one row per site (URL, quota, used storage, sharing capability, anyone-link flag, last modified). Full inventory unless `-IncludeSampling`. | `Get-PnPTenant`. `Get-PnPTenantSite -IncludeOneDriveSites`. Fallback only: `GET /v1.0/admin/sharepoint/settings`. |
+| `Exchange` | Mailbox counts, archive, litigation hold. If Exchange is down, a mail-address count from Graph users. | `Get-EXOMailbox`. Fallback uses the cached user query. |
+| `Teams` | Team counts (total, private, public, stale after 180 days) and meeting recording or transcription when a Teams session exists. Team names are not stored. | `GET /v1.0/groups` filtered to teams. `Get-CsTeamsMeetingPolicy`. |
+| `SearchIndex` | External connection count and how many look ready | `GET /v1.0/external/connections` |
+| `Apps` | Whether the Microsoft 365 Apps user-count report returned rows | `GET /v1.0/reports/getM365AppUserCounts(period='D30')` |
+| `SecureScore` | Current score, short history, control gaps, control-profile summary. Full profiles only with `-IncludeDetailedData`. | `GET /v1.0/security/secureScores`. `GET /v1.0/security/secureScoreControlProfiles`. |
+| `AdoptionSignals` | 30-day Office 365 active users by workload, and a Copilot active-user count. Per-user report rows are not stored. | `GET /v1.0/reports/getOffice365ServicesUserCounts(period='D30')`. Copilot detail and summary reports on `v1.0/copilot/reports`, `beta/copilot/reports`, and `beta/reports`, period `D30`. |
 
-- Microsoft Teams
-- SharePoint/PnP Online
-- Exchange Online
-- Microsoft Purview compliance session (IPPS)
+### 6.2 Advanced collectors
 
-Each successful connection prints a green success confirmation.
+These do more than "compute additional posture signals." Three of them call Graph. Five only reshape earlier sections.
 
-## 6. Core Runtime Helpers
+#### IdentityAccessAdvanced
 
-Key helper behavior:
+From `Identity`, plus PIM. Stores admin-role object count, MFA and passwordless counts, enabled-member MFA percent, phishing-resistant coverage, eligible assignment count, privileged eligible count, permanent privileged assignment count, and active assignment-schedule count.
 
-- `Invoke-Collector`: Runs each collector in try/catch, records timings and errors, never hard-fails full run.
-- `Get-GraphRest`: Single Graph GET with warning suppression for known expected failures.
-- `Get-GraphRestAll`: Handles Graph pagination (`@odata.nextLink`) and request-level cache.
-- `Get-GraphReportRows`: Normalizes report endpoints that return CSV, JSON, or temporary download URL.
-- Value parsers (`Get-IntValue`, `Get-DoubleValue`): Defensive type conversion for stable JSON output.
+Extra Graph calls:
 
-## 7. Data Collection Phases and Sections
+- `GET /v1.0/reports/authenticationMethods/userRegistrationDetails` (only if Identity did not already return phishing-resistant coverage)
+- `GET /v1.0/roleManagement/directory/roleEligibilitySchedules`
+- `GET /v1.0/roleManagement/directory/roleAssignmentSchedules`
+- `GET /v1.0/roleManagement/directory/roleAssignments`
 
-The script writes each section into one ordered report object.
+The two schedule calls need the permissions in section 4.2. A tenant without Entra ID P2 is reported as not collected, not as "PIM is off."
 
-## 7.1 Baseline collectors
+#### DataProtectionAdvanced
 
-- `Metadata`: Tenant identity, run metadata, granted scopes, consent/missing permissions, user counts.
-- `Licensing`: SKU inventory, Copilot SKU detection, prerequisite service-plan readiness.
-- `Identity`: MFA capability/registration, passwordless signal, stale users, role membership, security defaults.
-- `ConditionalAccess`: Policy inventory and coverage flags if `Policy.Read.All` available.
-- `DataGovernance`: Sensitivity labels, DLP policies, retention policies.
-- `SharePointOneDrive`: Tenant sharing posture, sampled site summaries, oversharing signal best-effort.
-- `Exchange`: Mailbox posture via EXO cmdlets or Graph fallback.
-- `Teams`: Team inventory and meeting policy signals.
-- `SearchIndex`: External connections and readiness indicators.
-- `Apps`: M365 app usage report availability and endpoint placeholders.
-- `AdoptionSignals`: Office 365 active-user counts and Copilot usage snapshot.
+No extra calls. Counts published labels, label policies, enforced DLP policies, and enabled retention policies from `DataGovernance`.
 
-## 7.2 Advanced derived collectors
+Always `not collected`: `eDiscoverySignal`, `InsiderRiskSignal`.
 
-These depend mostly on earlier sections and compute additional posture signals:
+#### SharePointExposureAdvanced
 
-- `IdentityAccessAdvanced`
-- `DataProtectionAdvanced`
-- `SharePointExposureAdvanced`
-- `TeamsAdvanced`
-- `SearchSemanticAdvanced`
-- `EndpointAppAdvanced`
-- `AdoptionAdvanced`
-- `AppGovernanceAdvanced`
+No extra calls. From the site list already collected: number of sites, sites that allow external sharing, sites whose sharing capability allows anyone links, and sites with no content change for 180 days. If `-IncludeSampling` truncated the list, the counts follow that sample. Otherwise they follow every listed site, including OneDrive.
 
-## 8. Scoring and Recommendations
+Always `not collected`: `UnlabeledContentSignal`. Anyone-link *counters* (`SampledAnyoneLinkCount` and the related fields) stay `not collected` unless the PnP site object happens to expose them. Standard `Get-PnPTenantSite` output usually does not. That is not the same thing as sampling the site list.
 
-After all collection:
+#### TeamsAdvanced
 
-- `ReadinessFlags` is computed from collected sections.
-- `ReadinessEvidence` computes domain scores and overall score.
-- `Recommendations` generates top risks and quick wins.
+No extra calls. Copies total, public, and stale team counts from `Teams`.
 
-Scoring domains:
+Always `not collected`: `GuestAccessPolicySignal`, `ExternalAccessPolicySignal`, `OwnerlessTeamsSignal`.
 
-- IdentityAccess
-- DataGovernance
-- ContentExposure
-- Adoption
-- EndpointReadiness
+#### SearchSemanticAdvanced
 
-Confidence adjustment:
+No extra calls. Copies connector counts from `SearchIndex`.
 
-- Completeness is section-level, not field-level.
-- Score is adjusted by completeness percentage.
+Always `not collected`: `SharePointIndexabilitySignal`. `SearchIndex.RestrictedSearchEnabled` and `SearchIndex.SearchSchemaCustomization` are also placeholders. Restricted search, when PnP returns it, is on `SharePointOneDrive`.
 
-## 9. Output JSON Structure
+#### EndpointAppAdvanced
 
-Top-level keys include:
+Managed device count, compliant count, Windows count, compliance percent, and whether the Microsoft 365 Apps report returned rows.
 
-- `Metadata`
-- `Licensing`
-- `Identity`
-- `ConditionalAccess`
-- `DataGovernance`
-- `SharePointOneDrive`
-- `Exchange`
-- `Teams`
-- `SearchIndex`
-- `Apps`
-- `AdoptionSignals`
-- `IdentityAccessAdvanced`
-- `DataProtectionAdvanced`
-- `SharePointExposureAdvanced`
-- `TeamsAdvanced`
-- `SearchSemanticAdvanced`
-- `EndpointAppAdvanced`
-- `AdoptionAdvanced`
-- `AppGovernanceAdvanced`
-- `ReadinessFlags`
-- `ReadinessEvidence`
-- `Recommendations`
-- `CollectorTimings`
-- `Errors`
+Graph:
 
-Interpretation notes:
+- `GET /v1.0/deviceManagement/managedDevices` with `$select=id,complianceState,operatingSystem`
+- `GET /v1.0/reports/getM365AppUserCounts(period='D30')`
 
-- `not collected` means data path was unavailable or permission was missing.
-- `Errors` captures collector failures without aborting whole run.
-- `CollectorTimings` helps identify slow sections.
+Always `not collected`: `BrowserReadinessSignal`. `Apps.BrowserSignals` and `Apps.EndpointSignals` are the same kind of placeholder on the core Apps section.
 
-## 10. Execution Examples
+#### AdoptionAdvanced
 
-## 10.1 Default run
+No new endpoint family. Office 365 services user counts and Copilot counts for `D7`, `D30`, and `D90`, using the same URLs as `AdoptionSignals`.
+
+#### AppGovernanceAdvanced
+
+Service principal count, delegated OAuth grant count, grants whose scope contains `Mail.ReadWrite`, `Files.ReadWrite.All`, `Sites.FullControl.All`, or `Directory.ReadWrite.All`, and Microsoft Graph application permissions in a slightly wider high-privilege set (those four, plus `Mail.Send`, `Files.Read.All`, and `Sites.ReadWrite.All`). Principal display names are not written.
+
+Graph:
+
+- `GET /v1.0/servicePrincipals`
+- `GET /v1.0/oauth2PermissionGrants`
+- `GET /v1.0/servicePrincipals` filtered to the Microsoft Graph service principal, including `appRoles`
+- `GET /v1.0/servicePrincipals/{id}/appRoleAssignedTo`
+
+Always `not collected`: `StaleGrantSignal`, `OwnerlessAppSignal`.
+
+### 6.3 Summary sections
+
+Always run, even with `-CoreOnly`:
+
+- `ReadinessFlags` from the collected sections.
+- `ReadinessEvidence` domain scores and `OverallScore`.
+- `Recommendations` with `TopRisks`, `QuickWins`, and `OverallReadiness`.
+- `PrerequisitesAndGaps` walks every `not collected` field and groups the cause (missing permission, missing module, session down, empty endpoint, licensing, or other).
+
+`CollectorTimings` is kept only with `-IncludeDiagnostics`. `Errors` records collector failures without stopping the run.
+
+## 7. Personal data in the file
+
+Written by default:
+
+- `Metadata.ExecutingAdmin` (the signed-in user, or the app name and client id for app-only).
+- SharePoint and OneDrive site URLs. OneDrive URLs contain the user name (`/personal/`).
+- Tenant name, tenant ID, and default domain.
+- Label names and DLP or retention policy names, when Purview returned them.
+- Secure Score control titles and remediation text.
+
+Not written: mailbox contents, files, chats, per-user usage-report rows, team display names, user principal names from the user query (other than the executing admin), and OAuth principal display names.
+
+`-Anonymize` hashes the executing admin (`admin:sha256:` plus 16 hex characters) and site URLs (`sharepoint-url:sha256:` or `onedrive-url:sha256:`). The same value hashes the same way on a later run. Tenant name, tenant ID, and default domain stay. Label names, policy names, and Secure Score text stay.
+
+`-SiteCountsOnly` drops `SharePointOneDrive.Sites` and records how many rows were omitted. Counts already computed stay. `Metadata.Anonymized` and `Metadata.SiteInventoryDetail` (`full` or `counts-only`) record the choice.
+
+## 8. Output
+
+One local JSON file. Nothing is uploaded.
+
+Top-level keys:
+
+- `Metadata`, `Licensing`, `Identity`, `ConditionalAccess`, `DataGovernance`, `SharePointOneDrive`, `Exchange`, `Teams`, `SearchIndex`, `Apps`, `SecureScore`, `AdoptionSignals`
+- `IdentityAccessAdvanced`, `DataProtectionAdvanced`, `SharePointExposureAdvanced`, `TeamsAdvanced`, `SearchSemanticAdvanced`, `EndpointAppAdvanced`, `AdoptionAdvanced`, `AppGovernanceAdvanced`
+- `ReadinessFlags`, `ReadinessEvidence`, `Recommendations`, `PrerequisitesAndGaps`
+- `CollectorTimings` (only with `-IncludeDiagnostics`), `Errors`
+
+`Metadata` also includes `ScriptVersion`, `SkippedCollectors`, `CollectorSelection`, `Anonymized`, and `SiteInventoryDetail`.
+
+`not collected` means unknown, not compliant. `skipped` means a switch turned the collector off. `partial` means some fields were collected and some were not.
+
+Exit codes: `0` finished (collector errors do not change this unless `-FailOnCollectorError`), `1` fatal, `2` nothing was processed and at least one collector failed, `3` `-FailOnCollectorError` and at least one collector failed after some sections were processed.
+
+## 9. Examples
+
+Default public client. Full site inventory. All collectors.
 
 ```powershell
-pwsh -File .\m365-ai-ready-export.ps1
+pwsh -File .\AI-Ready\m365-ai-ready-export.ps1
 ```
 
-## 10.2 Tenant-specific output path
+Customer app, delegated, core collectors only, hashed admin and site URLs, no per-site rows.
 
 ```powershell
-pwsh -File .\m365-ai-ready-export.ps1 -TenantId "<tenant-guid>" -OutputPath ".\AIReadiness.json"
+pwsh -File .\AI-Ready\m365-ai-ready-export.ps1 `
+  -ClientId '<application-id>' `
+  -TenantId '<tenant-id>' `
+  -CoreOnly `
+  -Anonymize `
+  -SiteCountsOnly `
+  -OutputPath .\AIReadiness.json
 ```
 
-## 10.3 Sampling mode for faster SharePoint scan
+App-only certificate. Skip two advanced collectors.
 
 ```powershell
-pwsh -File .\m365-ai-ready-export.ps1 -IncludeSampling -SampleSize 100
+$env:GRAPH_CERT_PASSWORD = '<pfx-password>'
+pwsh -File .\AI-Ready\m365-ai-ready-export.ps1 `
+  -ClientId '<application-id>' `
+  -TenantId '<tenant-id>' `
+  -GraphCertificatePath .\app.pfx `
+  -GraphCertificatePasswordEnvironmentVariable GRAPH_CERT_PASSWORD `
+  -ExcludeCollector AppGovernanceAdvanced,EndpointAppAdvanced
 ```
 
-## 10.4 Custom app registration with explicit scopes
+Sample sites, and preview the path without writing the file.
 
 ```powershell
-pwsh -File .\m365-ai-ready-export.ps1 `
-  -TenantId "<tenant-guid>" `
-  -GraphClientId "<app-client-id>" `
-  -GraphScopes \
-"https://graph.microsoft.com/DeviceManagementManagedDevices.Read.All",\
-"https://graph.microsoft.com/Directory.Read.All",\
-"https://graph.microsoft.com/ExternalConnection.Read.All",\
-"https://graph.microsoft.com/Group.Read.All",\
-"https://graph.microsoft.com/InformationProtectionPolicy.Read.All",\
-"https://graph.microsoft.com/Organization.Read.All",\
-"https://graph.microsoft.com/Policy.Read.All",\
-"https://graph.microsoft.com/Reports.Read.All"
+pwsh -File .\AI-Ready\m365-ai-ready-export.ps1 -IncludeSampling -SampleSize 500 -WhatIf
 ```
 
-## 11. Operational Runbook
+Reuse a session that was already opened with `Connect-MgGraph`.
 
-Use this checklist for repeatable operation.
+```powershell
+.\AI-Ready\m365-ai-ready-export.ps1 -NonInteractive -TenantId '<tenant-id>'
+```
 
-Before run:
+## 10. Operational checklist
 
-- Confirm PowerShell 7+.
-- Confirm required modules available where needed.
-- Confirm account has read access.
-- Choose auth path (default client vs custom app).
-- If custom app, verify delegated scope consent in Entra ID.
+Before:
 
-During run:
+- PowerShell 7 or later.
+- Decide default client versus `-ClientId`. For a security review, use `-ClientId` and the ten read permissions.
+- For unattended runs, use a certificate and `-Headless`. Confirm the app's application permissions are only the read list, because `.default` returns all of them.
+- Decide whether the JSON may contain site URLs and the operator account. If not, add `-Anonymize` and possibly `-SiteCountsOnly`.
+- `-CoreOnly` is the smaller pass. It still lists sites when PnP is available.
 
-- Complete device-code login in browser.
-- Watch success messages for each service connection.
-- Review warnings for missing scopes or unavailable connectors.
+During:
 
-After run:
+- Complete device code if you are on the delegated path.
+- A yellow line naming skipped collectors is expected when `-CoreOnly` or `-ExcludeCollector` is set.
+- Warnings about `.default` are expected on the public client. They are the reason to switch to `-ClientId`.
 
-- Open output JSON.
-- Check `Metadata.MissingGraphPermissions` first.
-- Check `Errors` and `CollectorTimings`.
-- Review `ReadinessEvidence` and `Recommendations` for action plan.
+After:
 
-## 12. Troubleshooting Guide
+- Open the JSON locally. It was not uploaded.
+- Read `Metadata.ScriptVersion`, `Metadata.MissingGraphPermissions`, `Metadata.SkippedCollectors`, and `Errors` before the score.
+- Treat `not collected` as unknown.
+- Use `Recommendations` as the agenda for the customer conversation, not as a list of mistakes.
 
-## 12.1 MissingGraphPermissions still populated
+## 11. Troubleshooting
 
-Cause:
+### MissingGraphPermissions is not empty
 
-- Token lacks one or more required delegated scopes.
+The token does not include one or more of the ten read permissions. On the public client, an admin must have already consented those delegated permissions to client `04b07795-8ddb-461a-bbee-02f9e1bf7b46`, or you rerun with `-ClientId`. On a custom app, grant the delegated or application permissions and admin consent, then rerun.
 
-Actions:
+### Section status is skipped
 
-- Use custom app + explicit `-GraphScopes`.
-- Grant admin consent for that app.
-- Rerun script and verify `Metadata.GrantedScopes` and `Metadata.MissingGraphPermissions`.
+A switch excluded it. The reason names `-CoreOnly`, `-IncludeCollector`, or `-ExcludeCollector`. That is not a permission failure.
 
-## 12.2 GrantedScopes shows not collected
+### Section status is not collected
 
-Cause:
+Missing permission, missing module, or the service session did not connect. Read the section `Reason`. For PIM schedules and the SharePoint settings fallback, compare with section 4.2 before adding permissions.
 
-- Graph context may not expose scopes in all module/session combinations.
+### SharePoint sites look like a sample
 
-Behavior:
+They are a sample only when the command included `-IncludeSampling` and `Truncated` is true. Otherwise the list is every site PnP returned, including OneDrive. `-SiteCountsOnly` removes the rows after the counts are computed.
 
-- Script now also falls back to token-derived scope claims where possible.
+### GrantedScopes is not collected
 
-## 12.3 Section returns not collected
+Some sessions do not expose scopes on the Graph context. The script also reads `scp` and `roles` from the access token when it can see the token.
 
-Cause:
+## 12. For reviewers and MSPs
 
-- Missing permission, module, or service connection.
-
-Actions:
-
-- Check section `Reason` value.
-- Check module availability.
-- Check connector login outcome in console output.
-
-## 12.4 Empty usage/adoption values
-
-Cause:
-
-- Reports API may return no data for license/feature/tenant maturity reasons.
-
-Actions:
-
-- Verify `Reports.Read.All` is consented.
-- Recheck tenant report readiness and service enablement.
-
-## 13. Implementation Guidance for Teams
-
-For productionized execution:
-
-- Run from a controlled admin workstation or secure automation host.
-- Keep output files in a dated evidence folder per tenant/run.
-- Track drift by comparing `ReadinessEvidence` across runs.
-- Build a simple parser with three alerts: `MissingGraphPermissions` is non-empty; `Errors` count is greater than 0; overall score drops significantly between runs.
-
-## 14. Extending the Script Safely
-
-If you extend this script:
-
-- Keep collectors read-only.
-- Add new sections as ordered hashtables for deterministic JSON.
-- Wrap each collector with existing `Invoke-Collector` pattern.
-- Gate permission-dependent calls with `Test-GraphPermissionsAvailable`.
-- Return `not collected` with clear reason instead of throwing.
-
-## 15. Summary
-
-This script is built to be:
-
-- Safe (read-only)
-- Resilient (partial results over hard failure)
-- Observable (timings, errors, status signals)
-- Actionable (scores and recommendations)
-
-If your goal is consistent full-fidelity output, the most important implementation decision is using a custom app registration with explicit delegated Graph permissions and admin consent.
+- The script's own requests are reads. The default public-client token can still *contain* write permissions that were consented earlier. `-ClientId` with the ten permissions is the review path.
+- App-only is as broad as the application permissions on the registration. `.default` does not trim them.
+- No email, file, or chat content is read. Site URLs and the executing admin are the personal data in the file. `-Anonymize` and `-SiteCountsOnly` cover those.
+- Three Graph calls sit outside the ten permissions. They fail closed (`not collected`) instead of the script requesting more.
+- `foundational` and the recommendation sentences are discussion prompts. They are not a finding that a previous control choice was wrong.
+- Version 1.4 is the first version with `-ClientId` read-scope sign-in, collector selection, and anonymizing. Check `Metadata.ScriptVersion`.
