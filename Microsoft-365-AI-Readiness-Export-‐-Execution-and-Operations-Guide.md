@@ -250,7 +250,7 @@ Skipped collectors are not called. Their JSON section is `Status: skipped`.
 | `Teams` | Team counts (total, private, public, stale after 180 days) and meeting recording or transcription when a Teams session exists. Team names are not stored. | `GET /v1.0/groups` filtered to teams. `Get-CsTeamsMeetingPolicy`. |
 | `SearchIndex` | External connection count and how many look ready | `GET /v1.0/external/connections` |
 | `Apps` | Whether the Microsoft 365 Apps user-count report returned rows | `GET /v1.0/reports/getM365AppUserCounts(period='D30')` |
-| `SecureScore` | Current score, short history, control gaps, control-profile summary. Full profiles only with `-IncludeDetailedData`. | `GET /v1.0/security/secureScores`. `GET /v1.0/security/secureScoreControlProfiles`. |
+| `SecureScore` | Current score, short history, the 10 largest control gaps (each with `GapClassification` and `AddressedState`), control-profile summary. Full profiles only with `-IncludeDetailedData`. See [6.4](#64-secure-score-control-state-and-gaps). | `GET /v1.0/security/secureScores`. `GET /v1.0/security/secureScoreControlProfiles`. |
 | `AdoptionSignals` | 30-day Office 365 active users by workload, and a Copilot active-user count. Per-user report rows are not stored. | `GET /v1.0/reports/getOffice365ServicesUserCounts(period='D30')`. Copilot detail and summary reports on `v1.0/copilot/reports`, `beta/copilot/reports`, and `beta/reports`, period `D30`. |
 
 ### 6.2 Advanced collectors
@@ -334,6 +334,34 @@ Always run, even with `-CoreOnly`:
 `OverallScore` omits `not collected` inputs. A skipped advanced collector leaves those inputs out of the average, so a `-CoreOnly` score is not comparable to a full run. On one tenant a full run scored 42 and a `-CoreOnly` run scored 30.36. Compare scores only between runs with the same collector set, and use a full run for the baseline or any score you show a customer. `-Anonymize` and `-SiteCountsOnly` do not change the score. See [Comparing scores](#comparing-scores).
 
 `CollectorTimings` is kept only with `-IncludeDiagnostics`. `Errors` records collector failures without stopping the run.
+
+### 6.4 Secure Score control state and gaps
+
+The `SecureScore` collector classifies controls with the same rule as [`o365-secure-score-extract.ps1`](https://github.com/directorcia/Office365/wiki/Extract-Microsoft-365-Secure-Score-information).
+
+- Each entry in the latest score's `controlScores` is joined to the control profile whose `id` equals its `controlName`.
+- Points available is the maximum score (from the profile, else the score entry, else 0) minus the current score, floored at 0.
+- Only the newest `controlStateUpdates` entry counts, by `updatedDateTime`. A later array position breaks ties and orders entries with no timestamp. Graph keeps the whole history, so a control set to `Ignored` and later back to `Default` is open again.
+- `Ignored`, `ThirdParty`, and `Reviewed` (the Graph state names) are addressed. `Default`, or no state, is open. The legacy names `completed`, `riskAccepted`, and `alternativeMitigation` are still treated as addressed. Names are compared ignoring case, spaces, and punctuation.
+
+| `GapClassification` | Meaning |
+|---|---|
+| `open` | Points available and not addressed. Counted in `OpenProfiles`. |
+| `addressed-with-points-remaining` | Points available, but the latest state is addressed. Counted in `AddressedWithPointsRemaining`, not in `OpenProfiles`. |
+| `fully-achieved` | No points available. Counted in `FullyAchievedCount`. |
+
+`AddressedState` is the latest state as Graph reported it (for example `Reviewed`), or empty when the control is open. `AddressedWithPointsRemaining` on each row is `true` only for `addressed-with-points-remaining`.
+
+Not applicable versus no matching profile:
+
+- A control profile with no entry in the latest `controlScores` is not applicable. It is counted in `NotApplicableCount` and is never open.
+- A scored control with no matching profile is never addressed. Its profile fields are `not collected`, and it is `fully-achieved` unless the score entry has a maximum score above the current score.
+
+Summary fields:
+
+- `ControlProfilesSummary`: `TotalProfiles`, `OpenProfiles` (open controls only), `ScoredControlCount`, `FullyAchievedCount`, `AddressedWithPointsRemaining`, `NotApplicableCount`, `TotalPointsAvailable` (includes addressed gaps), and `TopOpenProfiles`.
+- `ControlScoresSummary`: `TotalControls` (scored controls), `ControlsBelowMaxScore`, and `TopControlGaps`.
+- `TopControlGaps` and `TopOpenProfiles` list the 10 largest gaps by points available, then rank (0 or missing last). Both include addressed controls that still have points, so check `GapClassification` before calling a row open.
 
 ## 7. Personal data in the file
 
@@ -434,6 +462,7 @@ After:
 - Read `Metadata.ScriptVersion`, `Metadata.MissingGraphPermissions`, `Metadata.SkippedCollectors`, and `Errors` before the score.
 - Treat a `-CoreOnly` score as its own series. `not collected` inputs are omitted from `OverallScore`, so that number is not comparable to a full run. On one tenant a full run scored 42 and a `-CoreOnly` run scored 30.36. `-Anonymize` and `-SiteCountsOnly` do not change the score.
 - Treat `not collected` as unknown.
+- In `SecureScore`, check `GapClassification` before calling a top gap open. `addressed-with-points-remaining` rows were already marked `Ignored`, `ThirdParty`, or `Reviewed`.
 - Use `Recommendations` as the agenda for the customer conversation, not as a list of mistakes.
 
 ## 11. Troubleshooting
@@ -467,3 +496,13 @@ Some sessions do not expose scopes on the Graph context. The script also reads `
 - `foundational` and the recommendation sentences are discussion prompts. They are not a finding that a previous control choice was wrong.
 - A `-CoreOnly` `OverallScore` is not comparable to a full run. Skipped advanced collectors leave their score inputs `not collected`, and those inputs are omitted from the average. On one tenant a full run scored 42 and a `-CoreOnly` run scored 30.36. Compare scores only between runs with the same collector set: full with full, `-CoreOnly` with `-CoreOnly`, or the same `-IncludeCollector` and `-ExcludeCollector` choices. Use a full run for the baseline and for any score you show a customer. `-Anonymize` and `-SiteCountsOnly` do not change the score. See [Comparing scores](#comparing-scores).
 - Version 1.4 added `-ClientId`, collector selection, and anonymizing. Version 1.5 adds the two read permissions above. Version 1.5.1 treats the two PIM schedule read permissions as covering `RoleManagement.Read.Directory`, and leaves a field's `MissingGraphPermissions` empty unless that field is waiting on a Graph consent. Check `Metadata.ScriptVersion`.
+- Secure Score control state (December 2026, `ScriptVersion` still 1.5.1) uses only the newest `controlStateUpdates` entry and the Graph state names, so a control set back to `Default` is open again and `Reviewed` counts as addressed. See [6.4](#64-secure-score-control-state-and-gaps).
+
+## 13. Tests
+
+Offline tests. They need PowerShell 7 and Pester 5, but no tenant or sign-in. Run them from the repository root.
+
+| File | Tests | Run |
+|---|---|---|
+| `tests/m365-ai-ready-export.SecureScoreState.Tests.ps1` | 26. Latest-entry selection by `updatedDateTime`, Graph and legacy state names, a reverted control reopening, and the open, addressed, fully achieved, and not applicable counts. | `Invoke-Pester -Path ./tests/m365-ai-ready-export.SecureScoreState.Tests.ps1` |
+| `tests/m365-ai-ready-export.Tests.ps1` | 38. Collectors, scoring, sharing, permissions, and output checks. | `pwsh -NoProfile -File ./tests/m365-ai-ready-export.Tests.ps1` |
