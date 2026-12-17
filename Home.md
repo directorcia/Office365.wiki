@@ -36,7 +36,7 @@
 * [eid-resetapp-set-direct.ps1](https://github.com/directorcia/Office365/wiki/Entra-ID-application-provisioning-and-user-re%E2%80%90enablement) - Use app to re-enable a user account
 * [graph-globaladmins-get.ps1](https://github.com/directorcia/Office365/wiki/Report-Global-Admins) - Get list of Global Admins
 ### ASD Scripts
-* [asd-remotedomains-get.ps1](https://github.com/directorcia/Office365/wiki/ASD-Remote-Domain-Configuration-Check) - Report Exchange Online Remote Domains configuration
+* [asd-remotedomain-get.ps1](https://github.com/directorcia/Office365/wiki/ASD-Remote-Domain-Configuration-Check) - Report Exchange Online Remote Domains configuration
 * [asd-mailflow-get.ps1](https://github.com/directorcia/Office365/wiki/ASD-Mail-Flow-Configuration-Check) - Report Exchange Online mail flow configuration
 * [asd-owamail-get.ps1](https://github.com/directorcia/Office365/wiki/ASD-OWA-Mailbox-Configuration-Check) - Exchange Online OWA (Outlook on the Web) mailbox policy settings
 * [asd-wincomp-get.ps1](https://github.com/directorcia/Office365/wiki/Windows-Compliance-Policy-Check) - Windows Compliance policy settings
