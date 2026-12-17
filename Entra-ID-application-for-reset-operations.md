@@ -2,287 +2,123 @@
 
 ## Purpose
 
-This script creates or updates a Microsoft Entra application for reset-style operations and configures it with the Microsoft Graph permissions required for common administrative actions. It uses the Microsoft Graph REST API directly through the Azure CLI access token instead of relying on Microsoft Graph PowerShell modules.
+This script creates or updates a Microsoft Entra ID application for reset-style operations and configures it with the Microsoft Graph application permissions required for common administrative actions. It calls the Microsoft Graph REST API directly using an Azure CLI access token instead of relying on Microsoft Graph PowerShell modules.
 
-The script is designed to be safer for production use by:
+The script is designed for safer production use by:
 
-- prompting before making tenant-changing changes
-- supporting an unattended mode with `-Force`
-- avoiding module dependency issues
-- making the consent flow explicit
+- verifying the active Azure CLI tenant when `-TenantId` is specified
+- refusing to guess if multiple applications share the same display name (use `-ApplicationId` to disambiguate)
+- supporting `-WhatIf` dry-runs and an interactive confirmation prompt before making tenant changes
+- supporting unattended execution with `-Force`
+- preserving and merging existing redirect URIs and `requiredResourceAccess` permissions when updating an existing application
+- building a modern Microsoft Entra admin-consent URL and handling clipboard copy safely on Windows, macOS, and Linux/headless hosts
 
 ## Prerequisites
 
 Before running the script, make sure the following are available:
 
-1. Azure CLI installed and available in `PATH`
-2. An authenticated Azure CLI session via `az login`
-3. Permissions in the target tenant to create or update applications, add secrets, create service principals, and update application permissions
-4. Access to Microsoft Graph with the required application permissions and admin consent approval
+1. PowerShell 5.1 or PowerShell 7+
+2. Azure CLI installed and available in `PATH` (`https://aka.ms/azure-cli`)
+3. An authenticated Azure CLI session via `az login`
+4. Permissions in the target tenant to create or update applications, add client secrets, create service principals, and update application permissions
+5. A tenant administrator to open the admin-consent URL and grant consent for the application permissions
 
 ## Required Azure CLI authentication
 
-The script uses Azure CLI to obtain a Microsoft Graph access token:
+The script uses Azure CLI to obtain a Microsoft Graph access token and tenant ID:
 
 ```powershell
 az account get-access-token --resource-type ms-graph --query accessToken -o tsv
+az account show --query tenantId -o tsv
 ```
 
-This means you must run the following before the script can work:
+Sign in before running the script:
 
 ```powershell
 az login
 ```
 
-If you are working in a specific tenant, you can select it with:
+If you work across multiple tenants, sign into the target tenant explicitly:
 
 ```powershell
-az account set --tenant <tenant-id>
+az login --tenant <tenant-id>
 ```
 
 ## Script parameters
 
-The script accepts the following parameters:
+| Parameter | Type | Default | Description |
+| --- | --- | --- | --- |
+| `-AppName` | `string` | `'Reset'` | Display name of the Entra ID application to create or update. |
+| `-ApplicationId` | `string` (GUID) | *(none)* | Targets a specific existing application by Application (client) ID. Use this if multiple applications share the same display name. |
+| `-TenantId` | `string` (GUID) | *(none)* | Expected Entra ID tenant ID. Fails fast before making any Graph request if Azure CLI is signed into a different tenant. |
+| `-RedirectUri` | `string` (`https://...`) | `'https://portal.office.com/'` | Web redirect URI ensured on the application and embedded in the admin-consent URL. |
+| `-SecretLifetimeDays` | `int` (`1..730`) | *(Graph default)* | Optional client secret lifetime in days. When omitted, Microsoft Graph applies its default expiry. |
+| `-SkipSecret` | `switch` | `false` | Skips creating a new client secret (useful when only updating permissions or verifying an existing app). |
+| `-Force` | `switch` | `false` | Skips the interactive confirmation prompt and proceeds immediately. |
+| `-SkipConsentUrl` | `switch` | `false` | Skips copying the admin-consent URL to the clipboard. |
+| `-PassThru` | `switch` | `false` | Returns a structured summary object (`Status`, `TenantId`, `ObjectId`, `ApplicationId`, `AppName`, `SecretText`, `SecretEndDateTime`, `ServicePrincipalId`, `ConsentUrl`, `ClipboardCopied`). |
+| `-WhatIf` | `switch` | `false` | Previews the planned create/update action against the resolved tenant without making any Graph write calls. |
 
-### `-AppName`
+## Required Microsoft Graph permissions
 
-Optional. Specifies the display name of the Entra application to create or update.
+The script ensures the following Microsoft Graph (`00000003-0000-0000-c000-000000000000`) application (`Role`) permissions are present in `requiredResourceAccess` without removing any other existing resource entries or permissions:
 
-Default value:
-
-```powershell
-Reset
-```
-
-Example:
-
-```powershell
-./eid-resetapp-set.ps1 -AppName "MyResetApp"
-```
-
-### `-Force`
-
-Optional. Skips the confirmation prompt and proceeds immediately.
-
-Example:
-
-```powershell
-./eid-resetapp-set.ps1 -Force
-```
-
-### `-SkipConsentUrl`
-
-Optional. Prevents the script from copying the consent URL to the clipboard.
-
-Example:
-
-```powershell
-./eid-resetapp-set.ps1 -SkipConsentUrl
-```
+- `User.EnableDisableAccount.All` (`3011c876-62b7-4ada-afa2-506cbbecc68c`)
+- `Directory.ReadWrite.All` (`19dbc75e-c2e2-444c-a770-ec69d8559fc7`)
+- `User.ReadWrite.All` (`741f803b-c850-494e-b5df-cde7c675a1ca`)
 
 ## Execution flow
 
-The script runs in a straightforward sequence:
+1. Validates Azure CLI availability, acquires a Microsoft Graph access token, and resolves the active tenant ID.
+2. If `-TenantId` was supplied, verifies the Azure CLI tenant matches before calling Microsoft Graph.
+3. Searches Microsoft Graph using a URL-encoded OData filter for an existing application (by `-ApplicationId` if provided, otherwise by `-AppName`). Throws an error if multiple apps share `-AppName`.
+4. Honours `-WhatIf`, prompts for confirmation unless `-Force` is set, and stops with zero writes if cancelled.
+5. Creates a new application or patches the existing application non-destructively (merging `web.redirectUris` and `requiredResourceAccess`).
+6. Adds a client secret via `POST /applications/{id}/addPassword` (unless `-SkipSecret` is set), optionally with `-SecretLifetimeDays`.
+7. Ensures a service principal exists for the application.
+8. Builds the Microsoft Entra admin-consent URL:
+   ```text
+   https://login.microsoftonline.com/<tenant-id>/adminconsent?client_id=<app-id>&redirect_uri=https%3A%2F%2Fportal.office.com%2F
+   ```
+9. Prints the summary (and emits a structured object with `-PassThru`), copies the consent URL to the clipboard unless `-SkipConsentUrl` is set (warning gracefully if no clipboard is available), and clears the in-memory access token in `finally`.
 
-1. Initializes strict mode and error handling.
-2. Validates that Azure CLI is available.
-3. Obtains a Microsoft Graph access token from Azure CLI.
-4. Determines the current tenant ID.
-5. Searches for an existing Entra application with the requested display name.
-6. Prompts for confirmation before making any tenant-changing changes.
-7. Creates a new application if one does not exist, or updates the existing one.
-8. Adds a client secret to the application.
-9. Ensures a service principal exists for the application.
-10. Applies the required Microsoft Graph application permissions.
-11. Builds an admin-consent URL.
-12. Prints a summary and copies the consent URL to the clipboard when enabled.
+> **Important:** The client secret (`App Secret`) is only returned once by Microsoft Graph. Store it securely immediately after running the script.
 
-## Detailed operation
+## Examples
 
-### 1. Startup and configuration
-
-At the top of the script:
-
-- strict mode is enabled
-- `$ErrorActionPreference` is set to `Stop`
-- a helper function is defined to print consistent progress output
-- a confirmation function is defined to gate destructive or tenant-changing actions
-
-This makes the script fail fast and helps prevent accidental changes.
-
-### 2. Token acquisition
-
-The script calls Azure CLI to retrieve an access token for Microsoft Graph:
-
-```powershell
-az account get-access-token --resource-type ms-graph --query accessToken -o tsv
-```
-
-That token is stored in a script-scoped variable and reused for all REST requests.
-
-### 3. Tenant detection
-
-The script also asks Azure CLI for the current tenant ID:
-
-```powershell
-az account show --query tenantId -o tsv
-```
-
-This tenant ID is used when constructing the admin-consent URL.
-
-### 4. Application discovery
-
-The script searches Microsoft Graph for applications whose display name matches `AppName`:
-
-```powershell
-GET https://graph.microsoft.com/v1.0/applications?$filter=displayName eq '<name>'
-```
-
-If an application exists, the script plans to update it. If not, it will create a new one.
-
-### 5. Confirmation prompt
-
-Before changing anything in Entra ID, the script prompts the user unless `-Force` is supplied.
-
-This is the main production-safety guard rail. It prevents accidental execution in the wrong tenant or against the wrong application.
-
-### 6. Application creation or update
-
-If the application already exists, the script patches it with:
-
-- the display name
-- the redirect URI configured for `https://portal.office.com/`
-
-If it does not exist, the script creates a new application with the same redirect URI.
-
-### 7. Client secret generation
-
-The script then creates an application password using Microsoft Graph:
-
-```powershell
-POST https://graph.microsoft.com/v1.0/applications/{id}/addPassword
-```
-
-This produces a secret that is printed to the console and can be used for authentication.
-
-> Important: The secret is shown in the output once. Save it securely because it will not be displayed again later.
-
-### 8. Service principal handling
-
-The script checks whether a service principal already exists for the application's app ID:
-
-```powershell
-GET https://graph.microsoft.com/v1.0/servicePrincipals?$filter=appId eq '<appId>'
-```
-
-If none exists, it creates one with:
-
-```powershell
-POST https://graph.microsoft.com/v1.0/servicePrincipals
-```
-
-### 9. Required permissions
-
-The script assigns three Microsoft Graph application permissions:
-
-- `User.EnableDisableAccount.All`
-- `Directory.ReadWrite.All`
-- `User.ReadWrite.All`
-
-These are added through the `requiredResourceAccess` property of the application object.
-
-### 10. Admin consent URL
-
-After the app is created or updated, the script builds a consent URL for a tenant administrator:
-
-```text
-https://login.microsoftonline.com/<tenant-id>/oauth2/authorize?client_id=<app-id>&response_type=code&redirect_uri=https%3A%2F%2Fportal.office.com%2F&response_mode=query&state=12345&prompt=admin_consent
-```
-
-This URL is:
-
-- displayed in the console
-- copied to the clipboard unless `-SkipConsentUrl` is used
-
-The admin must open the link and grant consent for the app to use those permissions.
-
-## Output example
-
-When the script completes successfully, it prints a summary similar to:
-
-```text
-Application summary:
-  Status: Created
-  Tenant ID: <tenant-id>
-  Object ID: <object-id>
-  Application (client) ID: <app-id>
-  App Secret: <secret-value>
-  Service Principal ID: <service-principal-id>
-  Consent URL: <consent-url>
-```
-
-## Operational notes
-
-### Safety
-
-Because the script can create secrets, modify applications, and update permissions, it should be used carefully. The confirmation prompt helps reduce the chance of accidental execution.
-
-### Reliability
-
-Using direct REST requests via Azure CLI avoids several issues that can arise with PowerShell modules, including:
-
-- module installation differences
-- version mismatches
-- authentication module drift
-- environment-specific dependency issues
-
-### Limitations
-
-The script assumes:
-
-- Azure CLI is installed and current
-- the signed-in identity has sufficient permissions
-- the target tenant is the correct one
-- admin consent will be granted separately through the consent URL
-
-## Recommended usage
-
-Run it interactively:
+### Interactive run (default)
 
 ```powershell
 ./eid-resetapp-set.ps1
 ```
 
-Run it without prompts:
+### Dry-run with tenant verification
 
 ```powershell
-./eid-resetapp-set.ps1 -Force
+./eid-resetapp-set.ps1 -AppName 'CIAOPS-Reset' -TenantId '3e4b724c-4b60-45e6-a45f-3ee6d15c485b' -SecretLifetimeDays 180 -WhatIf
 ```
 
-Use a custom app name:
+### Unattended run on Linux/headless host with structured output
 
 ```powershell
-./eid-resetapp-set.ps1 -AppName "MyApp"
+$result = ./eid-resetapp-set.ps1 -AppName 'CIAOPS-Reset' -TenantId '3e4b724c-4b60-45e6-a45f-3ee6d15c485b' -Force -SkipConsentUrl -PassThru
 ```
 
-## Troubleshooting
-
-### Azure CLI not found
-
-Install Azure CLI and ensure it is available in your terminal.
-
-### Authentication failure
-
-Run:
+### Update permissions on an existing app without rotating its secret
 
 ```powershell
-az login
+./eid-resetapp-set.ps1 -ApplicationId '5148721e-3f55-4863-89ce-0ff89847dbdc' -SkipSecret -Force
 ```
 
-### Permission denied
+## Automated tests
 
-Ensure the signed-in account has enough rights to create or update applications in the selected tenant.
+Offline Pester 5 unit tests live in `tests/eid-resetapp-set.Tests.ps1` and cover syntax/encoding/help checks, OData URL encoding, non-destructive URI/permission merging, tenant-mismatch and duplicate-app guards, `-WhatIf`, create/update workflows, and clipboard fallback without touching any live tenant.
 
-### Consent not granted
+```powershell
+Invoke-Pester -Path ./tests/eid-resetapp-set.Tests.ps1
+```
 
-If the admin consent flow is not completed, the application may not be able to use the assigned Graph permissions.
+## Source
+
+- Script: [eid-resetapp-set.ps1](https://github.com/directorcia/Office365/blob/master/eid-resetapp-set.ps1)
+- Tests: [tests/eid-resetapp-set.Tests.ps1](https://github.com/directorcia/Office365/blob/master/tests/eid-resetapp-set.Tests.ps1)
