@@ -1,145 +1,175 @@
 # ASD OWA Mailbox Policy Settings Check (`asd-owamail-get.ps1`)
 
+**Script:** [`asd-owamail-get.ps1`](https://github.com/directorcia/Office365/blob/master/asd-owamail-get.ps1)  
+**Version:** 2.0  
+**Author:** CIAOPS  
+**ASD Reference:** [ASD's Blueprint for Secure Cloud — Outlook web app policies](https://blueprint.asd.gov.au/configuration/exchange-online/roles/outlook-web-app-policies/)
+
+---
+
 ## Overview
-`asd-owamail-get.ps1` audits Exchange Online OWA (Outlook on the Web) mailbox policy settings against an ASD Blueprint baseline. It loads a JSON definition (default fetched from GitHub) where each top‑level property represents an OWA mailbox policy name and its child properties are the required setting values. The script compares tenant values, reports PASS/FAIL per setting, exports optional CSV, and always produces a styled HTML compliance report.
 
-## Key Features
-- Automatic download of latest baseline JSON (unless a custom path/URL supplied)
-- Schema validation of baseline
-- Comparison of every setting in each baseline policy
-- Identification of missing policies (all their settings marked FAIL)
-- HTML report with colored summary metrics (Total / Passed / Failed / Compliance)
-- Optional CSV export for downstream processing
-- Detailed logging mode for troubleshooting
+`asd-owamail-get.ps1` audits Exchange Online Outlook on the web (OWA) mailbox policies against the Australian Signals Directorate (ASD) Blueprint for Secure Cloud baseline. The baseline is a JSON file (default fetched from GitHub) in which each top-level property is an OWA mailbox policy name and its child properties are the required setting values. The script reports **PASS**, **FAIL**, **IGNORED**, or **N/A** for every setting and always produces a self-contained HTML report.
 
-## Prerequisites
-| Requirement | Notes |
-|-------------|-------|
-| PowerShell 5.1+ / 7.x | Recommended: latest version |
-| Module: `ExchangeOnlineManagement` | Install if missing: `Install-Module ExchangeOnlineManagement -Scope CurrentUser` |
-| Permissions | Global Reader, Exchange Administrator, View-Only Organization Management, or equivalent read rights |
-| Internet access | Needed when using default GitHub baseline URL |
+It is **strictly read-only** and only calls Exchange Online `Get-*` cmdlets:
+- `Get-ConnectionInformation` (session reuse and tenant metadata)
+- `Get-OrganizationConfig` (tenant display name and organization domain)
+- `Get-AcceptedDomain` (tenant verification when `-TenantId` is specified)
+- `Get-OwaMailboxPolicy` (retrieves OWA mailbox policies)
 
-## Baseline JSON Schema
-Example (truncated):
+### Key Capabilities
+
+- Reuses an existing Exchange Online session or connects via interactive sign-in, device code (`-UseDeviceCode` / `-Device`), or app-only certificate authentication (`-ClientId` / `-AppId`)
+- Verifies `-TenantId` (tenant GUID or any accepted domain) before reading policies or writing any file; exits `1` with zero files written on mismatch
+- Disconnects **only** when the script opened the session itself
+- Downloads the latest ASD baseline from GitHub, accepts a local/URL custom baseline, and falls back to built-in ASD Blueprint defaults (the run is then flagged **Degraded**)
+- HTML-encoded HTML report plus optional CSV, JSON, and detailed log
+- Headless-safe: `-NoBrowser`, and the browser is skipped automatically in non-interactive or headless Linux sessions
+- CI/CD-friendly exit codes (`0`, `1`, `2`) with `-FailOnNonCompliant`, `-FailOnDegraded`, and `-PassThru`
+
+---
+
+## Requirements
+
+- **PowerShell:** Windows PowerShell 5.1 or PowerShell 7+ (Windows, Linux, macOS)
+- **Module:** `ExchangeOnlineManagement` (3.x recommended)
+  ```powershell
+  Install-Module -Name ExchangeOnlineManagement -Scope CurrentUser
+  ```
+- **Permissions:** any read-only Exchange Online role, such as Exchange Administrator, Global Administrator, Global Reader, View-Only Organization Management, or Compliance Administrator (or an app-only certificate registration with equivalent read access)
+- **Internet access** to download the default baseline (otherwise built-in defaults are used)
+
+---
+
+## Parameters
+
+| Parameter | Alias(es) | Type | Default | Description |
+|-----------|-----------|------|---------|-------------|
+| `-ExportToCSV` | — | Switch | `False` | Export results to CSV (`Policy,Setting,CurrentValue,RequiredValue,Status`) |
+| `-CSVPath` | — | String | `<OutputPath>/asd-owamail-get-<ts>.csv` | Custom CSV path (supports `~` and relative paths) |
+| `-ExportJson` | — | Switch | `False` | Export metadata, tenant, summary and checks to JSON |
+| `-JsonPath` | — | String | `<OutputPath>/asd-owamail-get-<ts>.json` | Custom JSON path |
+| `-BaselinePath` | — | String | GitHub `owamail.json` URL | Local path or HTTP(S) URL of a baseline JSON file |
+| `-OutputPath` | `-OutputFolder` | String | Script parent directory | Folder for default HTML, CSV, JSON and log files |
+| `-HTMLPath` | `-HtmlReportPath` | String | `<OutputPath>/asd-owamail-get-<ts>.html` | Custom HTML report path |
+| `-DetailedLogging` | — | Switch | `False` | Write a detailed log after a successful run |
+| `-LogPath` | — | String | `<OutputPath>/asd-owamail-get-<ts>.log` | Custom log path |
+| `-IgnoreSettings` | — | String[] | `ChangePasswordEnabled` | Baseline settings to treat as informational (IGNORED). Accepts an array or comma-separated string; `@()` ignores nothing |
+| `-IncludeAllPolicies` | — | Switch | `False` | Also evaluate extra custom tenant OWA policies against the baseline Default settings |
+| `-NoBrowser` | — | Switch | `False` | Do not open the report (also auto-skipped headless) |
+| `-TenantId` | `-Organization`, `-TenantDomain` | String | — | Expected tenant GUID or accepted domain; verified before reading or writing |
+| `-SkipConnection` | — | Switch | `False` | Require an existing session; never connect |
+| `-UseDeviceCode` | `-Device` | Switch | `False` | Device code sign-in |
+| `-ClientId` | `-AppId` | String | — | App (client) ID for certificate authentication |
+| `-CertificateThumbprint` | — | String | — | Certificate thumbprint (current user store) |
+| `-CertificateFilePath` | — | String | — | PFX file path |
+| `-CertificatePassword` | — | SecureString | — | PFX password |
+| `-FailOnNonCompliant` | — | Switch | `False` | Exit `2` if compliance is below 100% |
+| `-FailOnDegraded` | — | Switch | `False` | Exit `2` if the run is degraded (e.g. baseline fallback) |
+| `-PassThru` | — | Switch | `False` | Emit a structured summary object to the pipeline |
+
+---
+
+## Usage Examples
+
+```powershell
+# Basic run
+.\asd-owamail-get.ps1
+
+# HTML + CSV + JSON into a folder, no browser
+.\asd-owamail-get.ps1 -ExportToCSV -ExportJson -OutputPath "~/reports/exo" -NoBrowser
+
+# Reuse an existing session, verify the tenant, fail the pipeline on non-compliance
+.\asd-owamail-get.ps1 -TenantId "contoso.onmicrosoft.com" -SkipConnection -NoBrowser -FailOnNonCompliant
+
+# Headless app-only certificate authentication
+.\asd-owamail-get.ps1 -ClientId $appId -TenantId "contoso.onmicrosoft.com" `
+    -CertificateFilePath "~/exo.pfx" -CertificatePassword $securePass -NoBrowser
+
+# Custom baseline, nothing ignored, include every custom OWA policy
+.\asd-owamail-get.ps1 -BaselinePath ".\owamail.json" -IgnoreSettings @() -IncludeAllPolicies -ExportToCSV
+```
+
+---
+
+## Baseline
+
+Default source:
+```
+https://raw.githubusercontent.com/directorcia/bp/main/ASD/Exchange-Online/Roles/owamail.json
+```
+
+Schema: a JSON object whose property names are OWA mailbox policy names and whose values are objects of setting names and required values. A `null` required value means "not enforced". A single-element JSON array wrapping this object is also accepted.
+
 ```json
 {
   "OwaMailboxPolicy-Default": {
     "InstantMessagingEnabled": true,
-    "TextMessagingEnabled": true,
     "ActiveSyncIntegrationEnabled": false,
-    "ContactsEnabled": true,
-    "OfflineAccessEnabled": "Always"
+    "JournalEnabled": false,
+    "PlacesEnabled": false,
+    "DirectFileAccessOnPublicComputersEnabled": false,
+    "DirectFileAccessOnPrivateComputersEnabled": true,
+    "OfflineEnabledWeb": true
   }
 }
 ```
-Rules:
-- Root object: each property name = OWA mailbox policy name (`Get-OwaMailboxPolicy | Select Name`).
-- Property value: object with setting name/value pairs (bool, string, number).
-- A missing tenant policy causes all its required settings to FAIL.
 
-## Parameters
-| Parameter | Type | Description | Default |
-|-----------|------|-------------|---------|
-| `-BaselinePath` | String | Path or URL to baseline JSON. | GitHub URL to `owamail.json` |
-| `-ExportToCSV` | Switch | Export results to CSV. | Not exported |
-| `-CSVPath` | String | Custom CSV file path. | Auto: parent directory with timestamp |
-| `-DetailedLogging` | Switch | Enable verbose logging to file. | Disabled |
-| `-LogPath` | String | Custom log file path. | Auto if logging enabled |
+If the baseline cannot be downloaded/read or fails schema validation, the script uses built-in ASD Blueprint defaults, marks the run **Degraded**, shows a banner in the HTML report, and exits `2` when `-FailOnDegraded` is set.
 
-## Output Artifacts
-| Artifact | Location (default) | Notes |
-|----------|--------------------|-------|
-| HTML report | Parent directory (`asd-owamail-get-<timestamp>.html`) | Opens automatically; contains summary + table |
-| CSV (optional) | Parent directory or `-CSVPath` | Columns: Policy, Setting, CurrentValue, RequiredValue, Status |
-| Log (optional) | Parent directory or `-LogPath` | Detailed steps, errors, comparisons |
+### Status values
 
-## Execution Flow
-1. Parse parameters & establish output paths.
-2. Load baseline JSON (GitHub URL or local file).
-3. Validate baseline schema.
-4. Ensure `ExchangeOnlineManagement` module is available & import.
-5. Connect to Exchange Online (reuse existing session if present).
-6. Verify permissions by calling `Get-OrganizationConfig`.
-7. Retrieve OWA mailbox policies via `Get-OwaMailboxPolicy`.
-8. For each baseline policy & setting: read current value, compare to required value.
-9. Accumulate results, compute totals & compliance percentage.
-10. Print console summary; optionally export CSV.
-11. Generate HTML report (always) and attempt to open it.
-12. Write log entries when logging enabled.
+| Status | Meaning | Counts as compliant |
+|--------|---------|---------------------|
+| PASS | Tenant value matches the baseline | Yes |
+| FAIL | Tenant value differs, or the baseline policy does not exist in the tenant | No |
+| IGNORED | Setting listed in `-IgnoreSettings` | Yes (informational) |
+| N/A | Property not present on the tenant policy object | Yes (informational) |
 
-## Comparison Logic
-- Boolean & string comparisons are case-insensitive for strings.
-- If required value is `null`, any current value passes.
-- If setting missing on tenant policy, treated as `Not set` and fails (unless required is null).
-- Policy absent in tenant: all its baseline settings fail.
+### Aliases and value synonyms
 
-## Examples
-Basic run:
-```powershell
-./asd-owamail-get.ps1
-```
-Run with CSV export:
-```powershell
-./asd-owamail-get.ps1 -ExportToCSV
-```
-Custom baseline & CSV path:
-```powershell
-./asd-owamail-get.ps1 -BaselinePath "C:\Config\owamail-prod.json" -ExportToCSV -CSVPath "C:\Reports\owapolicy.csv"
-```
-Enable detailed logging:
-```powershell
-./asd-owamail-get.ps1 -DetailedLogging
-```
-Custom log file:
-```powershell
-./asd-owamail-get.ps1 -DetailedLogging -LogPath "C:\Logs\owapolicy.log"
-```
-
-## HTML Report Overview
-Sections:
-- Header: Title + generation timestamp
-- Summary: Total checks, Passed, Failed, Compliance (colored values)
-- Table: Per-setting PASS/FAIL with current vs required values
-- Overall status banner: COMPLIANT or NON-COMPLIANT
-
-## Troubleshooting
-| Issue | Cause | Resolution |
-|-------|-------|------------|
-| Module not found | `ExchangeOnlineManagement` missing | Install module; reopen PowerShell |
-| Auth prompt appears repeatedly | Stale session / cached token issue | Close all PowerShell windows, re-run script |
-| Policies missing | Baseline includes policy not deployed | Create policy or adjust baseline |
-| All settings FAIL | Wrong policy names or insufficient permissions | Verify names via `Get-OwaMailboxPolicy`; ensure required role |
-| HTML not opening | `Start-Process` blocked or path issue | Manually open the HTML file from explorer |
-| Non-colored summary | Cached old HTML | Hard refresh or delete old report; re-run script |
-
-## Extending the Script
-- Add remediation recommendation column (e.g. required value explanation).
-- Parameter to filter specific policies (`-Policies`).
-- JSON metadata section (e.g. version, author, baseline date) displayed in report.
-- Switch for plain text output (for CI pipelines).
-
-## Security Considerations
-- Read-only operations: Script does not modify tenant configuration.
-- Ensure baseline JSON is sourced from trusted repository (default GitHub URL).
-- Review log file contents before sharing (may include internal policy names).
-
-## Exit Codes
-| Code | Meaning |
-|------|---------|
-| 0 | Success (report generated) |
-| 1 | Fatal error (baseline load, connection, permission, or unexpected exception) |
-
-## Maintenance
-- Periodically update baseline JSON to reflect new ASD recommendations.
-- Version tag inside script (`$scriptVersion`) should be incremented on functional changes.
-- Validate after Exchange Online schema updates (run and check for new/missing properties).
-
-## Related Scripts
-- `asd-mailflow-get.ps1` – Mail flow settings compliance (similar report style)
-
-## License / Attribution
-Created by CIAOPS. Refer to project repository for licensing or contribution guidelines.
+Older baseline names are mapped to current `Get-OwaMailboxPolicy` properties (for example `JournalingEnabled` → `JournalEnabled`, `EmailSignatureEnabled` → `SignaturesEnabled`, `ThemesEnabled` → `ThemeSelectionEnabled`, `OfflineAccessEnabled` → `OfflineEnabledWeb`). `Always` / `Never` style offline values are matched against Exchange Online booleans.
 
 ---
-Generated documentation for operational clarity and onboarding.
+
+## Output Files
+
+- **HTML report** (always): summary cards, tenant details, degraded notice (when applicable), and a per-setting table
+- **CSV** (`-ExportToCSV`): `Policy,Setting,CurrentValue,RequiredValue,Status`
+- **JSON** (`-ExportJson`): `Metadata`, `Tenant`, `Summary`, `Checks`
+- **Log** (`-DetailedLogging`): buffered and written only after a successful run. Nothing is written when parameter validation, connection, tenant verification or permission checks fail.
+
+---
+
+## Exit Codes
+
+| Code | Meaning |
+|------|---------|
+| `0` | Completed (also for non-compliant or degraded runs unless the matching `-FailOn*` switch is set) |
+| `1` | Failure: invalid parameters, missing module, connection failure, tenant mismatch, insufficient permissions, no OWA policies returned, or report write error |
+| `2` | Non-compliant with `-FailOnNonCompliant`, or degraded with `-FailOnDegraded` |
+
+---
+
+## Troubleshooting
+
+| Issue | Cause | Resolution |
+|-------|-------|------------|
+| Module not found | `ExchangeOnlineManagement` missing | `Install-Module ExchangeOnlineManagement -Scope CurrentUser` |
+| Exit 1, "Tenant mismatch" | Connected session belongs to a different tenant than `-TenantId` | Disconnect/reconnect to the right tenant; no files are written |
+| Run flagged Degraded | Baseline could not be loaded | Check connectivity/`-BaselinePath`; built-in defaults were used |
+| Policy not found in tenant | Baseline names a policy that is not deployed | FAIL is reported; create the policy or adjust the baseline |
+| Setting shows N/A | Property not exposed by this tenant's `Get-OwaMailboxPolicy` | Informational; verify with `Get-OwaMailboxPolicy | Format-List` |
+| Browser does not open | Headless/non-interactive session | Expected; open the HTML file manually |
+
+## Security Considerations
+
+- Read-only: the script never modifies tenant configuration.
+- Use a trusted baseline source (default is the CIAOPS `bp` repository).
+- Review log files before sharing; they can contain policy names and tenant details.
+
+## Related Links
+
+- [ASD's Blueprint for Secure Cloud — Outlook web app policies](https://blueprint.asd.gov.au/configuration/exchange-online/roles/outlook-web-app-policies/)
+- [Exchange Online OWA Mailbox Security Controls](https://github.com/directorcia/bp/wiki/Exchange-Online-OWA-Mailbox-Security-Controls)
+- [Office365 Repository](https://github.com/directorcia/Office365)
