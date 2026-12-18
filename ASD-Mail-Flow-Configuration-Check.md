@@ -4,9 +4,9 @@
 
 The `asd-mailflow-get.ps1` script validates Exchange Online mail flow configuration against the Australian Signals Directorate (ASD) Blueprint for Secure Cloud requirements. It performs automated compliance checks and generates detailed reports.
 
-**Version:** 1.0  
+**Version:** 2.0  
 **Author:** CIAOPS  
-**Date:** 11-12-2025
+**Date:** 18-12-2026
 
 ## Features
 
@@ -51,8 +51,8 @@ The script validates the following 13 settings:
 
 ### General Settings (2 checks)
 
-1. **PlusAddressingEnabled** - Plus addressing feature (user+tag@domain.com)
-2. **SendFromAliasesEnabled** - Sending from email aliases
+1. **DisablePlusAddressInRecipients** - Plus addressing feature (user+tag@domain.com)
+2. **SendFromAliasEnabled** - Sending from email aliases
 
 ### Security Settings (2 checks)
 
@@ -72,7 +72,7 @@ The script validates the following 13 settings:
 10. **RecallReadMessagesEnabled** - Allow recalling read messages
 11. **MessageRecallAlertRecipientsEnabled** - Recipient alerts for recalls
 12. **MessageRecallAlertRecipientsReadMessagesOnlyEnabled** - Alert only for read messages
-13. **MessageRecallMaxAgeInDays** - Maximum age for recallable messages (1 day)
+13. **MessageRecallMaxRecallableAge** - Maximum age for recallable messages (1 day)
 
 ## Usage
 
@@ -140,6 +140,9 @@ Specify custom locations for all output files.
 | `-BaselinePath` | String | No | Path or URL to baseline JSON file (default: GitHub URL) |
 | `-DetailedLogging` | Switch | No | Enable detailed logging to file |
 | `-LogPath` | String | No | Custom path for log file (default: parent directory with timestamp) |
+| `-HTMLPath` | String | No | Custom path for HTML report (default: parent directory with timestamp) |
+| `-NoBrowser` | Switch | No | Skip automatically opening the HTML report in the default browser (useful for headless/Linux/CI runs) |
+| `-PassThru` | Switch | No | Return the 13 check result objects (`PSCustomObject`) to the PowerShell pipeline |
 
 ## Output Files
 
@@ -716,3 +719,12 @@ This script is provided as-is for use in compliance checking and auditing of Exc
 **Last Updated:** November 12, 2025  
 **Script Version:** 1.0  
 **Author:** CIAOPS
+
+## What's New in Version 2.0
+
+- Fixed live Exchange Online lookup for `SmtpClientAuthenticationDisabled` and `AllowLegacyTLSClients` (both properties belong to `Get-TransportConfig`, not `Get-OrganizationConfig`).
+- Fixed baseline JSON mapping so `general.plusAddressingEnabled` and `general.sendFromAliasesEnabled` from `mailflow.json` are honored (while maintaining backwards compatibility with legacy keys).
+- Fixed `Set-StrictMode -Version 3.0` crashes when falling back to built-in defaults or when 0 checks pass.
+- Fixed CSV export by returning `[PSCustomObject]` check results instead of hashtables.
+- Fixed `MessageRecallMaxRecallableAge` `TimeSpan` parsing for sub-day values (e.g. `12:00:00`).
+- Added `-HTMLPath`, `-NoBrowser`, and `-PassThru` parameters and HTML-encoded all dynamic values in the report.
