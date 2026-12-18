@@ -3,10 +3,10 @@
 The `find-name-conflict.ps1` script is an ultra-deep diagnostic tool designed to identify why a mailbox name or alias cannot be created in Exchange Online. It performs an exhaustive search across Exchange Online and Azure AD to find any conflicting objects that may be blocking mailbox creation.
 
 **Script:** `find-name-conflict.ps1`  
-**Version:** 2.0  
+**Version:** 3.0  
 **Author:** CIAOPS  
-**Date:** October 14, 2025  
-**Source:** https://github.com/directorcia/ciaops
+**Date:** December 18, 2026  
+**Source:** https://github.com/directorcia/Office365/blob/master/find-name-conflict.ps1
 
 ---
 
@@ -59,6 +59,11 @@ Download `find-name-conflict.ps1` from the CIAOPS repository.
 |-----------|------|----------|-------------|
 | `SearchName` | String | No | The name/alias you're trying to create (e.g., 'treasurer', 'sales', 'info'). If not provided, you'll be prompted interactively. |
 | `DomainName` | String | No | Your organization's domain name (e.g., 'contoso.com'). Used for generating suggested email addresses. If not provided, you'll be prompted (or it will auto-detect from Exchange Online). |
+| `ExportPath` | String | No | Custom path for exporting findings as Clixml (`.xml`). Defaults to a timestamped file in the system temp directory. |
+| `SkipExport` | Switch | No | Skip exporting findings to an XML file. |
+| `SkipWhatIf` | Switch | No | Skip the simulated `New-Mailbox -Shared -WhatIf` check. |
+| `NoPrompt` | Switch | No | Run non-interactively without `Read-Host` prompts (requires `-SearchName`). |
+| `PassThru` | Switch | No | Return the diagnostic finding objects to the PowerShell pipeline. |
 
 ---
 
@@ -827,3 +832,15 @@ This script is provided free of charge by CIAOPS. Always review commands before 
 
 *Last Updated: October 14, 2025*  
 *Script Version: 2.0*
+
+---
+
+## Version 3.0 Changes (18 December 2026)
+
+- Fixed `PrimarySmtpAddress` check using `-eq "$SearchName@*"` (changed to `-like "$SearchName@*"`) and added proxy `EmailAddresses` conflict detection (`smtp:$SearchName@*`).
+- Fixed automatic variable overwrite (`$matches` -> `$recipientHits`).
+- Escaped regex metacharacters (`[regex]::Escape`) and OPATH filter single quotes so names containing dots, plus signs, or apostrophes work safely.
+- Connected to Exchange Online before auto-detecting the default accepted domain via `Get-AcceptedDomain`.
+- Fixed cross-platform XML export (`[System.IO.Path]::GetTempPath()`) and corrected the printed export filename.
+- Added `-ExportPath`, `-SkipExport`, `-SkipWhatIf`, `-NoPrompt`, and `-PassThru` parameters for headless and pipeline use.
+- Hardened with `Set-StrictMode -Version 3.0`, UTF-8 with BOM encoding, and 0 PSScriptAnalyzer findings (down from 297).
