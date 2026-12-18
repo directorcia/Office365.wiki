@@ -2,7 +2,7 @@
 
 The `win10-def-get.ps1` script is a comprehensive Windows Defender and security configuration audit tool that collects, analyzes, and reports on various security settings, protection features, and system configurations on Windows 10/11 systems.
 
-**Script Version:** 1.20  
+**Script Version:** 2.0  
 **PowerShell Requirements:** 5.1+ or PowerShell 7+  
 **Elevation:** Recommended (some features require administrator privileges)
 
@@ -31,20 +31,26 @@ The `win10-def-get.ps1` script is a comprehensive Windows Defender and security 
 |-----------|------|---------|-------------|
 | `-Quiet` | Switch | False | Suppress informational output (warnings/errors only) |
 | `-OutputMode` | String | 'Console' | Output format: Console, Plain, Object, Json, Csv, Html, Xml |
-| `-OutputPath` | String | Auto-generated | File path for non-console output modes |
+| `-OutputPath` | String | Auto-generated | File path for Json, Csv, Html and Xml output. A directory is accepted (a timestamped file is created inside it); missing parent folders are created |
 | `-SkipOnlineCheck` | Switch | False | Skip web lookup of latest Defender versions |
 | `-IncludeRaw` | Switch | False | Include raw Get-MpPreference/Get-MpComputerStatus in output |
-| `-SkipSlowChecks` | Switch | False | Skip time-consuming checks (Hyper-V, Windows Update, SMB shares) |
+| `-SkipSlowChecks` | Switch | False | Skip time-consuming checks (Hyper-V, Windows Update, SMB shares). Alias: `-Fast` |
+| `-TimeoutSeconds` | Int | 15 | Timeout (1-300 seconds) for the online lookup of the latest Defender versions |
+| `-PassThru` | Switch | False | Also emit the result object to the pipeline when a console or file output mode is used |
 
 ### Output Mode Details
 
 - **Console** (default) - Colored console output with status indicators
 - **Plain** - Text output without colors (suitable for logging)
 - **Object** - Returns PowerShell object for further processing
-- **Json** - Exports to JSON file with structured data
-- **Csv** - Flat CSV export for spreadsheet analysis
-- **Html** - Styled HTML report for documentation
+- **Json** - Exports to JSON file with structured data (also returns the object)
+- **Csv** - Flat CSV export with one row per finding (`Section`, `Setting`, `Value`, `State`), including diagnostics
+- **Html** - Styled HTML report for documentation, grouped by section, with every dynamic value HTML-encoded
 - **Xml** - PowerShell XML export using Export-Clixml
+
+All output modes are built from the same list of findings, so Json, Csv, Html and Xml contain the complete audit rather than only the ASR and version summary. The result object includes `Findings`, `Compliance`, `Diagnostics`, `ComputerName`, `IsAdministrator` and a populated `CredentialGuard` section, in addition to the fields returned by version 1.20. Unavailable optional checks are recorded in `Diagnostics` (shown with `-Verbose`) instead of being silently ignored.
+
+The script only runs on Windows. On macOS or Linux it stops with an error.
 
 ## Execution Examples
 
@@ -83,6 +89,12 @@ $result.ASR | Where-Object { $_.State -eq 'Enabled' }
 
 # Offline execution (no internet connectivity)
 .\win10-def-get.ps1 -SkipOnlineCheck
+
+# Save an HTML report into a folder and keep the result object
+$result = .\win10-def-get.ps1 -OutputMode Html -OutputPath "C:\Reports" -PassThru
+
+# Allow up to 30 seconds for the online version lookup
+.\win10-def-get.ps1 -TimeoutSeconds 30
 
 # Pipeline processing example
 .\win10-def-get.ps1 -OutputMode Object -Quiet | 
@@ -398,6 +410,21 @@ Start-Process PowerShell -Verb RunAs
 
 ## Version History and Updates
 
+**Version 2.0 Changes:**
+- HTML report encodes all dynamic values (computer name, exclusions, share names, findings, diagnostics)
+- Json, Csv, Html and Xml output now include every audit finding; CSV has one row per finding
+- Fixed `-SkipSlowChecks` failing when reporting skipped SMB share enumeration
+- Fixed the compliance score, which never counted enabled boolean Defender protections as good
+- Fixed "Remediation scheduled full scan day" showing the real-time scan direction
+- Fixed the `UI Lockdown Mode` value being inverted
+- Fixed `CredentialGuard` in the result object always being empty
+- Replaced silent empty catch blocks with recorded diagnostics
+- Replaced `Get-WmiObject` with CIM and removed `Invoke-Expression`
+- Added a Windows-only platform check, a timeout for the online version lookup, `-TimeoutSeconds` and `-PassThru`
+- `-OutputPath` accepts a directory and creates missing folders
+- Reports `Unknown` instead of `Enabled` when Defender preferences cannot be read
+- Enabled StrictMode 3.0, comment-based help renders correctly, PSScriptAnalyzer clean, UTF-8 with BOM and LF line endings
+
 **Version 1.20 Enhancements:**
 - Enhanced EDR in Block Mode detection
 - Improved Tamper Protection analysis
@@ -426,7 +453,7 @@ Start-Process PowerShell -Verb RunAs
 ### Monitoring Microsoft Resources:
 - [Microsoft Security Intelligence](https://www.microsoft.com/en-us/wdsi/defenderupdates)
 - [Attack Surface Reduction Rules Reference](https://learn.microsoft.com/microsoft-365/security/defender-endpoint/attack-surface-reduction-rules-reference)
-- [Windows Security Documentation](https://docs.microsoft.com/en-us/windows/security/)
+- [Windows Security Documentation](https://learn.microsoft.com/en-us/windows/security/)
 
 ## Contributing
 
@@ -439,4 +466,4 @@ To contribute improvements or report issues:
 
 ---
 
-*This documentation corresponds to script version 1.20. Always refer to the script header comments for the most current information.*
+*This documentation corresponds to script version 2.0. Always refer to the script header comments for the most current information.*
