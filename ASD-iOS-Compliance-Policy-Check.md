@@ -2,8 +2,8 @@
 
 The `asd-ioscomp-get.ps1` script is an automated compliance validation tool that checks your Microsoft Intune iOS/iPadOS compliance policies against the Australian Signals Directorate (ASD) Blueprint for Secure Cloud baseline requirements. It compares each policy setting with the recommended configuration and generates detailed compliance reports.
 
-**Script Version:** 1.0  
-**Last Updated:** November 25, 2025  
+**Script Version:** 2.0  
+**Last Updated:** December 18, 2026  
 **Author:** CIAOPS
 
 ---
@@ -894,3 +894,15 @@ For issues, questions, or contributions:
 **Document Version:** 1.0  
 **Last Updated:** November 25, 2025  
 **Maintained by:** CIAOPS
+
+---
+
+## Version 2.0 Changes (18 December 2026)
+
+- Added `-PassThru` switch to return compliance check result objects to the pipeline.
+- Added wildcard fallback when matching `-PolicyName` (exact match first, then substring match).
+- Fixed single-policy counting bug when Microsoft Graph returns one policy hashtable.
+- Fixed single-element array comparison and display formatting in `Compare-PolicyValue` and `Format-DisplayValue`.
+- Added HTML-encoding (`[System.Net.WebUtility]::HtmlEncode`) for tenant domain, policy names, and values in the HTML report.
+- Automatically creates parent directories for custom `-HTMLPath`, `-CSVPath`, and `-LogPath` values.
+- Hardened with `Set-StrictMode -Version 3.0`, UTF-8 with BOM encoding, and 0 PSScriptAnalyzer findings.

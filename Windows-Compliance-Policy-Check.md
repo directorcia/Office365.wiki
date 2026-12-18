@@ -11,9 +11,9 @@ This script automates the verification process for Windows device compliance pol
 ## Author & Version
 
 - **Author**: CIAOPS
-- **Version**: 1.0
-- **Last Updated**: November 19, 2025
-- **Repository**: https://github.com/directorcia/office365
+- **Version**: 2.0
+- **Last Updated**: December 18, 2026
+- **Repository**: https://github.com/directorcia/Office365
 
 ## Prerequisites
 
@@ -41,6 +41,9 @@ This script automates the verification process for Windows device compliance pol
 | `LogPath` | String | No | Auto-generated | Custom path for log file. Defaults to parent directory with timestamp |
 | `HTMLPath` | String | No | Auto-generated | Custom output path for HTML compliance report |
 | `PolicyName` | String | No | All policies | Target specific compliance policy by display name. If not specified, all Windows compliance policies are checked |
+| `NoBrowser` | Switch | No | False | Skip opening the generated HTML report in the default browser (ideal for headless/CI runs) |
+| `SkipModuleInstall` | Switch | No | False | Skip automatic installation of missing Microsoft Graph modules |
+| `PassThru` | Switch | No | False | Return compliance check result objects to the PowerShell pipeline |
 
 ## Baseline Configuration
 
@@ -802,7 +805,7 @@ Send-MailMessage @mailParams
 ## Support & Contributing
 
 ### Reporting Issues
-- **GitHub Issues**: https://github.com/directorcia/office365/issues
+- **GitHub Issues**: https://github.com/directorcia/Office365/issues
 - Include script version, PowerShell version, and error messages
 - Attach log file (if detailed logging was enabled)
 
@@ -813,8 +816,8 @@ Send-MailMessage @mailParams
 - Follow existing code style and documentation standards
 
 ### Community
-- **GitHub Repository**: https://github.com/directorcia/office365
-- **Wiki Documentation**: https://github.com/directorcia/office365/wiki
+- **GitHub Repository**: https://github.com/directorcia/Office365
+- **Wiki Documentation**: https://github.com/directorcia/Office365/wiki
 
 ## License
 
@@ -824,3 +827,14 @@ This script is provided as-is without warranty. Use at your own risk. Always tes
 
 **Last Updated**: November 19, 2025  
 **Documentation Version**: 1.0
+
+---
+
+## Version 2.0 Changes (18 December 2026)
+
+- Fixed `-ExportToCSV` crashing when `-CSVPath` was omitted (now writes to `$script:CSVPath`).
+- Added `-NoBrowser`, `-SkipModuleInstall`, `-PassThru`, and `[Alias('OutputPath')]` on `-HTMLPath` for full parity with `asd-ioscomp-get.ps1`.
+- Fixed single-element array comparison and display formatting in `Compare-PolicyValue` and `Format-DisplayValue`.
+- Added HTML-encoding (`[System.Net.WebUtility]::HtmlEncode`) for tenant domain, policy names, and values in the HTML report.
+- Automatically creates parent directories for custom `-HTMLPath`, `-CSVPath`, and `-LogPath` values.
+- Hardened with `Set-StrictMode -Version 3.0`, UTF-8 with BOM encoding, and 0 PSScriptAnalyzer findings.
