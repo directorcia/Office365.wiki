@@ -4,11 +4,12 @@
 
 `ai-apps-report.ps1` is a local, read-only PowerShell inventory tool for Windows endpoints. It identifies locally detectable Artificial Intelligence (AI) desktop applications, Microsoft Store packages, running processes, command-line tools, Start Menu and browser web app (PWA) shortcuts, web browser extensions, and code editor extensions across accessible Windows user profiles.
 
-When the scan completes, the script generates a self-contained, interactive, offline HTML report and automatically opens it in the default web browser (unless `-NoLaunch` is specified).
+When the scan completes, the script generates a self-contained, interactive, offline HTML report and automatically opens it in the default web browser (unless `-NoLaunch` (alias `-NoBrowser`) is specified).
 
 - **Script:** [`ai-apps-report.ps1`](https://github.com/directorcia/Office365/blob/master/ai-apps-report.ps1)
 - **Sidecar Catalog:** [`ai-apps-catalog.json`](https://github.com/directorcia/Office365/blob/master/ai-apps-catalog.json)
 - **Wiki Page:** `https://github.com/directorcia/Office365/wiki/Windows-AI-Application-Inventory`
+- **Script Version:** 1.1 (2026-12-19)
 
 ---
 
@@ -80,8 +81,8 @@ $summary.Findings | Format-Table Name, Kind, Version, User, Confidence
 
 | Parameter | Type | Default | Description |
 | --- | --- | --- | --- |
-| `-OutputPath` | `string` | `.\AI-apps-<yyyyMMdd-HHmmss>.html` | Destination file path for the generated HTML report. Must end in `.html` or `.htm`. Parent directories are created automatically if missing. |
-| `-NoLaunch` | `switch` | `$false` | Saves the HTML report without opening it in the default browser. Ideal for unattended scripts, RMM tools, or server environments. |
+| `-OutputPath` | `string` | `.\AI-apps-<yyyyMMdd-HHmmss>.html` | Destination file path for the generated HTML report. Must end in `.html` or `.htm`. Parent directories are created automatically if missing. If an existing folder (or a path ending in `\` or `/`) is supplied, a timestamped `AI-apps-<yyyyMMdd-HHmmss>.html` file is created inside it. |
+| `-NoLaunch` (alias `-NoBrowser`) | `switch` | `$false` | Saves the HTML report without opening it in the default browser. Ideal for unattended scripts, RMM tools, or server environments. |
 | `-Elevate` | `switch` | `$false` | Requests Windows Administrator elevation (`RunAs`) before scanning. If the current session is already elevated, scanning proceeds directly. If UAC consent is declined, the script reports the failure without running an incomplete scan. |
 | `-CatalogPath` | `string` | `$PSScriptRoot\ai-apps-catalog.json` | Path to a local JSON catalog file. Automatically loaded when present and merged with the built-in catalog. |
 | `-UpdateCatalog` | `switch` | `$false` | Downloads the latest JSON catalog from `-CatalogUri` over HTTPS before scanning, caches it to `-CatalogPath` when writable, and falls back to local/built-in rules if unreachable. |
@@ -200,6 +201,19 @@ When `-PassThru` is supplied, the script returns a `[pscustomobject]` with:
 - `CatalogVersion` (`string`)
 - `CatalogSource` (`string`)
 - `Findings` (`object[]` of individual evidence records)
+
+---
+
+## Changes in Version 1.1
+
+- Comment-based help now renders with `Get-Help -Full` (the help block is placed before `#Requires -Version 5.1`).
+- Browser profile loops and the extension manifest reader no longer use `$profile` / `$Profile`, which shadowed PowerShell's automatic `$PROFILE` variable. The manifest reader parameter is now internal `-ProfileName`.
+- `Set-StrictMode -Version 3.0` is enabled. Optional JSON, registry, package, and process properties (for example an extension manifest without `description`, or an uninstall entry without `Publisher`) are read safely instead of raising errors.
+- Catalog, manifest, preferences, and localization files are read as UTF-8, so non-ASCII names are decoded correctly in Windows PowerShell 5.1.
+- `-NoBrowser` is accepted as an alias of `-NoLaunch`, and `-OutputPath` accepts an existing folder.
+- `-UpdateCatalog` enables TLS 1.2 only for the download and restores the previous setting afterwards.
+- PSScriptAnalyzer findings reduced from 83 to 0. HTML output already encoded dynamic values; this remains enforced and tested.
+- The file is saved as UTF-8 with BOM and LF line endings.
 
 ---
 
