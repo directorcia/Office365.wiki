@@ -73,7 +73,7 @@ Prompts for M365 authentication and tests API access.
 ```powershell
 .\test-m365-connect-speed.ps1 -OutputFormat CSV -OutputPath "C:\Reports\m365-test.csv"
 ```
-Exports results to CSV format at specified location.
+Exports results to CSV format at the specified location. Relative paths are resolved against the current directory; missing parent folders are created.
 
 ### Upload Results to CIAOPS
 ```powershell
@@ -81,11 +81,17 @@ Exports results to CSV format at specified location.
 ```
 Automatically uploads results to CIAOPS for analysis.
 
-### View Upload Statistics
+### Unattended / Automated Run
+```powershell
+.\test-m365-connect-speed.ps1 -OutputFormat JSON -NoPrompt -NoBrowser -PassThru
+```
+Runs without prompts, does not open the HTML report, and returns the results to the pipeline.
+
+### View Upload Information
 ```powershell
 .\test-m365-connect-speed.ps1 -ShowUploadStats
 ```
-Displays current upload quota and usage statistics.
+Displays upload information and exits without running tests.
 
 ### Detailed Logging
 ```powershell
@@ -100,12 +106,16 @@ Enables detailed transcript logging to file.
 | `TestDuration` | Int | 10 | Duration in seconds for bandwidth testing (5-300) |
 | `IncludeBandwidthTest` | Switch | False | Include bandwidth/speed testing |
 | `OutputFormat` | String | "HTML" | Output format: Console, CSV, JSON, HTML |
-| `OutputPath` | String | Auto | Custom path for output files |
+| `OutputPath` | String | Auto | Custom path for output files (relative paths resolve against the current directory; a folder receives the default file name) |
 | `DetailedLogging` | Switch | False | Enable detailed logging to file |
 | `IncludeAuthentication` | Switch | False | Include M365 authentication testing |
 | `SkipAuthenticationCheck` | Switch | False | Skip checking existing authentication |
-| `UploadResults` | Switch | False | Upload results to CIAOPS Azure storage |
-| `ShowUploadStats` | Switch | False | Display upload statistics and quota |
+| `UploadResults` | Switch | False | Upload results to CIAOPS Azure storage. Nothing is uploaded unless this switch is used |
+| `ShowUploadStats` | Switch | False | Display upload information (alone: no tests are run) |
+| `NoBrowser` | Switch | False | Do not open the HTML report in a browser |
+| `NoPrompt` | Switch | False | Run non-interactively; never prompts (no sign-in prompts with `-IncludeAuthentication`) |
+| `TimeoutSeconds` | Int | 15 | Timeout in seconds for DNS, TCP, HTTPS and public IP lookups (1-300) |
+| `PassThru` | Switch | False | Return the results object (`Summary`, `Results`, `BandwidthResults`, `AuthenticationStatus`, `OutputFiles`, `Upload`) to the pipeline |
 
 ## Tested Microsoft 365 Services
 
@@ -117,7 +127,7 @@ Enables detailed transcript logging to file.
 
 2. **SharePoint Online**
    - Primary: `sharepoint.com`
-   - Secondary: `*.sharepoint.com`
+   - Secondary: `tenant.sharepoint.com` (tenant-specific)
    - Port: 443 (HTTPS)
 
 3. **Microsoft Teams**
@@ -126,51 +136,51 @@ Enables detailed transcript logging to file.
    - Port: 443 (HTTPS)
 
 4. **OneDrive for Business**
-   - Primary: `onedrive.live.com`
-   - Secondary: `*.files.1drv.com`
+   - Primary: `onedrive.cloud.microsoft`
+   - Secondary: `tenant-my.sharepoint.com` (tenant-specific)
    - Port: 443 (HTTPS)
 
-5. **Azure Active Directory**
+5. **Microsoft Entra ID**
    - Primary: `login.microsoftonline.com`
-   - Secondary: `login.windows.net`
+   - Secondary: `login.microsoft.com`
    - Port: 443 (HTTPS)
 
-6. **Office Online**
-   - Primary: `office.com`
+6. **Microsoft 365 Portal**
+   - Primary: `m365.cloud.microsoft`
    - Secondary: `www.office.com`
    - Port: 443 (HTTPS)
 
 7. **Microsoft Graph**
    - Primary: `graph.microsoft.com`
-   - Secondary: `graph.windows.net`
+   - Secondary: `graph.microsoft.us`
    - Port: 443 (HTTPS)
 
 8. **Power Platform**
    - Primary: `make.powerapps.com`
-   - Secondary: `powerapps.microsoft.com`
+   - Secondary: `admin.powerplatform.microsoft.com`
    - Port: 443 (HTTPS)
 
 9. **Microsoft Viva**
-   - Primary: `myanalytics.microsoft.com`
+   - Primary: `insights.cloud.microsoft`
    - Secondary: `insights.viva.office.com`
    - Port: 443 (HTTPS)
 
 10. **Microsoft Purview**
-    - Primary: `compliance.microsoft.com`
-    - Secondary: `purview.microsoft.com`
+    - Primary: `purview.microsoft.com`
+    - Secondary: `compliance.microsoft.com`
     - Port: 443 (HTTPS)
 
 ## Test Execution Flow
 
 ### 1. Initialization Phase
 - Parameter validation and default value assignment
-- Logging setup (if detailed logging enabled)
+- Logging setup (if detailed logging enabled; transcript is written to the system temp directory)
 - Azure upload configuration loading
 - Public IP address detection
 
 ### 2. Authentication Phase (if enabled)
 - Check existing authentication status for M365 services
-- Prompt for interactive authentication if needed
+- Prompt for interactive authentication if needed (skipped with `-NoPrompt`)
 - Establish connections to requested services
 
 ### 3. Connectivity Testing Phase
@@ -190,8 +200,8 @@ For each M365 endpoint:
 - Generate output in requested format(s)
 - Display results and recommendations
 
-### 6. Upload Phase (optional)
-- Prompt user for upload consent (interactive mode)
+### 6. Upload Phase (only with `-UploadResults`)
+- No upload prompt: results are uploaded only when `-UploadResults` is specified
 - Generate HTML report for upload if needed
 - Securely upload to CIAOPS Azure Blob Storage
 - Display upload confirmation and statistics
@@ -323,7 +333,7 @@ Service,Endpoint,Description,OverallSuccess,TotalLatency,DNSSuccess,DNSTime,Port
 
 #### Authentication Functions
 - `Test-M365Authentication`: Check authentication status
-- `Connect-M365Services`: Interactive service connection
+- `Connect-M365Service`: Interactive service connection
 - `Test-AuthenticatedEndpoint`: API access validation
 
 #### Utility Functions
@@ -332,10 +342,10 @@ Service,Endpoint,Description,OverallSuccess,TotalLatency,DNSSuccess,DNSTime,Port
 - `Write-TestProgress`: Progress indication
 
 #### Output Functions
-- `New-HTMLReport`: Generate interactive HTML reports
+- `Export-M365HtmlReport`: Generate HTML reports (all dynamic values are HTML-encoded)
 
 #### Upload Functions
-- `Upload-ToAzureBlob`: Secure Azure Blob Storage upload
+- `Send-AzureBlobFile`: Secure Azure Blob Storage upload (raw bytes, content type based on file extension)
 
 ### Configuration
 
@@ -380,13 +390,13 @@ All M365 endpoints are configured in the `$M365Endpoints` hashtable with:
 ### Automated Monitoring
 ```powershell
 # Daily automated test with upload
-.\test-m365-conne-speed.ps1 -UploadResults -OutputFormat JSON -OutputPath "C:\Monitoring\m365-$(Get-Date -Format 'yyyy-MM-dd').json"
+.\test-m365-connect-speed.ps1 -UploadResults -NoPrompt -NoBrowser -OutputFormat JSON -OutputPath "C:\Monitoring\m365-$(Get-Date -Format 'yyyy-MM-dd').json"
 ```
 
 ### PowerShell Script Integration
 ```powershell
 # Programmatic usage
-$results = .\test-m365-connect-speed.ps1 -OutputFormat JSON
+$results = .\test-m365-connect-speed.ps1 -OutputFormat JSON -NoPrompt -NoBrowser -PassThru
 $summary = $results.Summary
 if ($summary.AverageLatency -gt 200) {
     # Trigger alert or remediation
@@ -400,14 +410,18 @@ if ($summary.AverageLatency -gt 200) {
 
 ## Version History & Updates
 
-### Current Version: 1.0
+### Current Version: 2.0
+- **Release Date**: December 2026
+- **Features**: Complete M365 connectivity testing suite, updated endpoints, `-NoBrowser`, `-NoPrompt`, `-TimeoutSeconds`, `-PassThru`
+- **Security**: Azure Blob Storage integration; uploads only with explicit `-UploadResults`; HTML-encoded report output
+- **Platforms**: Windows PowerShell 5.1 and PowerShell 7+ on Windows, Linux and macOS
+- **Fixes**: DNS lookups now honour a timeout; bandwidth timing excludes delays between requests; default output goes to the current directory; help examples use the correct script name; comment-based help is now detected by `Get-Help`
+
+### Version 1.0
 - **Release Date**: July 2025
-- **Features**: Complete M365 connectivity testing suite
-- **Security**: Azure Blob Storage integration
-- **Platforms**: PowerShell 5.1+ on Windows
+- Initial release
 
 ### Planned Enhancements
-- PowerShell Core support for cross-platform testing
 - Additional M365 service endpoint coverage
 - Advanced analytics and AI-powered insights
 - Integration with Azure Monitor and Log Analytics
@@ -432,6 +446,6 @@ The script uploads anonymized data to help improve global M365 connectivity insi
 
 ---
 
-*Documentation last updated: July 21, 2025*
-*Script version: 1.0*
+*Documentation last updated: December 19, 2026*
+*Script version: 2.0*
 *Author: CIAOPS*
