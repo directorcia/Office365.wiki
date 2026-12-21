@@ -36,6 +36,7 @@
 * [eid-resetapp-set-direct.ps1](https://github.com/directorcia/Office365/wiki/Entra-ID-application-provisioning-and-user-re%E2%80%90enablement) - Use app to re-enable a user account
 * [graph-globaladmins-get.ps1](https://github.com/directorcia/Office365/wiki/Report-Global-Admins) - Get list of Global Admins
 * [graph-idauthpolicy-get.ps1](https://github.com/directorcia/Office365/wiki/Graph-Identity-Authorization-Policy-Check) - Check Entra ID authorization policy against best practice
+* [gdap-partner-check.ps1](https://github.com/directorcia/Office365/wiki/GDAP-Partner-Check) - Flag unexpected cross-tenant service providers for GDAP review
 ### ASD Scripts
 * [asd-remotedomain-get.ps1](https://github.com/directorcia/Office365/wiki/ASD-Remote-Domain-Configuration-Check) - Report Exchange Online Remote Domains configuration
 * [asd-mailflow-get.ps1](https://github.com/directorcia/Office365/wiki/ASD-Mail-Flow-Configuration-Check) - Report Exchange Online mail flow configuration
